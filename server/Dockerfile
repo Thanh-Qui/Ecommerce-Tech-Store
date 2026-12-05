@@ -18,6 +18,9 @@ WORKDIR /app
 COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
 COPY --chown=node:node package.json ./
+# Folder for uploaded images, owned by the non-root user that writes into it.
+# A volume mounted here (docker-compose.yml) starts with this owner.
+RUN mkdir -p /app/uploads && chown node:node /app/uploads
 # Never run as root inside the container
 USER node
 EXPOSE 3000

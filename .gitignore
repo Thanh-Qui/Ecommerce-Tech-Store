@@ -7,6 +7,9 @@ coverage/
 # Local secrets
 .env
 
+# Uploaded files (local)
+server/uploads/
+
 # Logs and OS files
 *.log
 .DS_Store

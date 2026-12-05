@@ -39,6 +39,9 @@ services:
     environment:
       DB_HOST: sqlserver # inside Docker, containers reach each other by service name
       NODE_ENV: production
+    volumes:
+      # Uploaded product images survive rebuilding the container
+      - uploads-data:/app/uploads
     depends_on:
       sqlserver:
         condition: service_healthy
@@ -59,3 +62,4 @@ services:
 
 volumes:
   sqlserver-data:
+  uploads-data:

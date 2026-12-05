@@ -13,6 +13,8 @@ export default defineConfig({
     // In Docker, nginx does the same job (see web/nginx.conf).
     proxy: {
       '/api': 'http://localhost:3000',
+      // Product images uploaded through the admin pages are served by the API too
+      '/uploads': 'http://localhost:3000',
     },
   },
 })
