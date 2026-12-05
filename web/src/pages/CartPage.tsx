@@ -1,3 +1,4 @@
+import { CartIcon } from '../components/Icons.tsx'
 import { Link, useNavigate } from 'react-router'
 import { maxQuantity, useCart } from '../cart/cart-context.ts'
 import { formatPrice } from '../lib/format.ts'
@@ -8,10 +9,16 @@ export default function CartPage() {
 
   if (items.length === 0) {
     return (
-      <section className="rounded-2xl bg-white p-10 text-center shadow-sm">
-        <h1 className="text-xl font-bold">Giỏ hàng trống</h1>
+      <section className="rounded-2xl bg-white px-6 py-14 text-center shadow-sm">
+        <span className="mx-auto grid size-16 place-items-center rounded-full bg-amber-100 text-amber-600">
+          <CartIcon className="size-8" />
+        </span>
+        <h1 className="mt-4 text-xl font-bold">Giỏ hàng trống</h1>
         <p className="mt-2 text-slate-500">Hãy chọn vài món bạn thích nhé.</p>
-        <Link to="/san-pham" className="mt-4 inline-block rounded-lg bg-amber-400 px-4 py-2 font-medium">
+        <Link
+          to="/san-pham"
+          className="mt-6 inline-block rounded-full bg-amber-400 px-6 py-2.5 font-semibold text-slate-900 transition hover:bg-amber-300"
+        >
           Tiếp tục mua sắm
         </Link>
       </section>

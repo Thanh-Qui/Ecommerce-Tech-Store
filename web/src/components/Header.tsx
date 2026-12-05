@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/auth-context.ts'
 import { useCart } from '../cart/cart-context.ts'
 import { useCategories } from '../lib/queries.ts'
+import { BoltIcon, CartIcon, LogoutIcon, SearchIcon, UserIcon } from './Icons.tsx'
 
 export default function Header() {
   const { user, logout } = useAuth()
@@ -24,49 +25,82 @@ export default function Header() {
   const onListPage = location.pathname === '/san-pham'
   const activeCategory = onListPage ? searchParams.get('category') : undefined
 
+  const navItem = (active: boolean) =>
+    `whitespace-nowrap rounded-full px-3 py-1.5 transition ${
+      active ? 'bg-slate-900 font-semibold text-white' : 'hover:bg-amber-200'
+    }`
+
   return (
-    <header className="bg-amber-400 shadow">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3">
-        <Link to="/" className="text-2xl font-extrabold tracking-tight text-slate-900">
-          TechStore
+    // sticky: the header stays visible while scrolling long product lists
+    <header className="sticky top-0 z-30 bg-amber-400 shadow-sm">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
+        <Link to="/" className="flex items-center gap-2 text-slate-900">
+          <span className="grid size-9 place-items-center rounded-xl bg-slate-900 text-amber-400">
+            <BoltIcon className="size-5" fill="currentColor" />
+          </span>
+          <span className="text-xl font-extrabold tracking-tight sm:text-2xl">TechStore</span>
         </Link>
 
-        <form onSubmit={handleSearch} className="order-last w-full sm:order-none sm:flex-1">
+        <form onSubmit={handleSearch} className="relative order-last w-full sm:order-none sm:flex-1">
+          <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
           <input
             type="search"
             value={keyword}
             onChange={(event) => setKeyword(event.target.value)}
-            placeholder="Bạn tìm gì hôm nay?"
-            className="w-full rounded-full bg-white px-4 py-2 text-sm outline-none ring-amber-600 focus:ring-2"
+            placeholder="Bạn tìm gì hôm nay? Ví dụ: iPhone, laptop gaming..."
+            aria-label="Tìm sản phẩm"
+            className="w-full rounded-full bg-white py-2.5 pl-10 pr-4 text-sm shadow-inner outline-none ring-slate-900/20 transition focus:ring-4"
           />
         </form>
 
-        <div className="ml-auto flex items-center gap-4 text-sm font-medium text-slate-900">
+        <div className="ml-auto flex items-center gap-1 text-sm font-medium text-slate-900">
           {user ? (
             <>
               {user.role === 'admin' && (
-                <Link to="/admin" className="hover:underline">
+                <Link
+                  to="/admin"
+                  className="rounded-full bg-slate-900 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-slate-800"
+                >
                   Quản trị
                 </Link>
               )}
-              <Link to="/tai-khoan" className="hover:underline">
-                Chào, {user.fullName}
+              <Link
+                to="/tai-khoan"
+                title="Tài khoản của tôi"
+                className="flex items-center gap-1.5 rounded-full px-3 py-1.5 hover:bg-amber-300"
+              >
+                <UserIcon />
+                <span className="hidden max-w-36 truncate md:inline">{user.fullName}</span>
               </Link>
-              <button type="button" onClick={logout} className="hover:underline">
-                Đăng xuất
+              <button
+                type="button"
+                onClick={logout}
+                title="Đăng xuất"
+                className="rounded-full p-2 hover:bg-amber-300"
+              >
+                <LogoutIcon />
+                <span className="sr-only">Đăng xuất</span>
               </button>
             </>
           ) : (
-            <Link to="/dang-nhap" className="hover:underline">
-              Đăng nhập
+            <Link
+              to="/dang-nhap"
+              className="flex items-center gap-1.5 rounded-full px-3 py-1.5 hover:bg-amber-300"
+            >
+              <UserIcon />
+              <span>Đăng nhập</span>
             </Link>
           )}
-          <Link to="/gio-hang" className="relative hover:underline">
-            Giỏ hàng
+          <Link
+            to="/gio-hang"
+            className="relative flex items-center gap-1.5 rounded-full px-3 py-1.5 hover:bg-amber-300"
+          >
+            <CartIcon />
+            <span className="hidden sm:inline">Giỏ hàng</span>
             {totalQuantity > 0 && (
               <span
                 aria-label={`${totalQuantity} sản phẩm trong giỏ`}
-                className="ml-1 rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white"
+                className="absolute -top-0.5 left-6 grid min-w-5 place-items-center rounded-full bg-red-600 px-1 text-[11px] font-bold leading-5 text-white ring-2 ring-amber-400"
               >
                 {totalQuantity}
               </span>
@@ -75,21 +109,16 @@ export default function Header() {
         </div>
       </div>
 
-      <nav className="bg-amber-300">
-        <div className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 text-sm">
-          <Link
-            to="/san-pham"
-            className={`whitespace-nowrap px-3 py-2 ${activeCategory === null ? 'font-semibold' : ''}`}
-          >
+      <nav className="border-t border-amber-500/30 bg-amber-300">
+        <div className="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 py-1.5 text-sm text-slate-800">
+          <Link to="/san-pham" className={navItem(activeCategory === null)}>
             Tất cả
           </Link>
           {categories.map((category) => (
             <Link
               key={category.id}
               to={`/san-pham?category=${category.slug}`}
-              className={`whitespace-nowrap px-3 py-2 ${
-                activeCategory === category.slug ? 'font-semibold underline' : ''
-              }`}
+              className={navItem(activeCategory === category.slug)}
             >
               {category.name}
             </Link>
