@@ -1,0 +1,172 @@
+import { useState, type FormEvent } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import ErrorBox from '../components/ErrorBox.tsx'
+import FormErrors from '../components/FormErrors.tsx'
+import { ApiError } from '../lib/api.ts'
+import type { AdminProduct } from '../lib/types.ts'
+import NotFoundPage from '../pages/NotFoundPage.tsx'
+import { useAddVariant, useAdminProduct, useDeleteProduct, useUpdateProduct } from './admin-products.ts'
+import ProductFields from './ProductFields.tsx'
+import ProductImages from './ProductImages.tsx'
+import { EMPTY_VARIANT, fromProduct, toProductInput, toVariantInput } from './product-form.ts'
+import VariantFields from './VariantFields.tsx'
+import VariantRow from './VariantRow.tsx'
+
+// /admin/san-pham/:id
+export default function AdminProductEditPage() {
+  const id = Number(useParams().id)
+  const { data: product, isPending, isError, error, refetch } = useAdminProduct(id)
+
+  if (isPending) return <div className="h-96 animate-pulse rounded-xl bg-slate-200" />
+  if (isError) {
+    if (error instanceof ApiError && error.status === 404) return <NotFoundPage />
+    return <ErrorBox error={error} onRetry={() => refetch()} />
+  }
+  // key: a fresh editor (fresh form state) for each product
+  return <ProductEditor key={product.id} product={product} />
+}
+
+function ProductEditor({ product }: { product: AdminProduct }) {
+  const navigate = useNavigate()
+  const updateProduct = useUpdateProduct(product.id)
+  const addVariant = useAddVariant(product.id)
+  const deleteProduct = useDeleteProduct()
+
+  // The form starts from the saved product; later refetches do not overwrite what is being typed
+  const [form, setForm] = useState(() => fromProduct(product))
+  const [formErrors, setFormErrors] = useState<string[]>([])
+  const [saved, setSaved] = useState(false)
+  const [newVariant, setNewVariant] = useState(EMPTY_VARIANT)
+  const [variantErrors, setVariantErrors] = useState<string[]>([])
+  const [deleteError, setDeleteError] = useState('')
+
+  async function saveProduct(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setFormErrors([])
+    setSaved(false)
+    try {
+      await updateProduct.mutateAsync(toProductInput(form))
+      setSaved(true)
+    } catch (error) {
+      setFormErrors(error instanceof ApiError ? error.messages : ['Có lỗi xảy ra'])
+    }
+  }
+
+  async function saveNewVariant(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setVariantErrors([])
+    try {
+      await addVariant.mutateAsync(toVariantInput(newVariant))
+      setNewVariant(EMPTY_VARIANT)
+    } catch (error) {
+      setVariantErrors(error instanceof ApiError ? error.messages : ['Có lỗi xảy ra'])
+    }
+  }
+
+  async function handleDelete() {
+    if (!window.confirm(`Xoá hẳn "${product.name}"? Sản phẩm đã có người mua thì không xoá được, hãy ẩn nó.`)) return
+    setDeleteError('')
+    try {
+      await deleteProduct.mutateAsync(product.id)
+      navigate('/admin/san-pham', { replace: true })
+    } catch (error) {
+      setDeleteError(error instanceof ApiError ? error.message : 'Có lỗi xảy ra')
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-xl font-bold">{product.name}</h1>
+        <div className="flex gap-4 text-sm">
+          {product.isActive && (
+            <Link to={`/san-pham/${product.slug}`} className="text-amber-700 hover:underline">
+              Xem trên cửa hàng ↗
+            </Link>
+          )}
+          <Link to="/admin/san-pham" className="text-amber-700 hover:underline">
+            ‹ Danh sách
+          </Link>
+        </div>
+      </div>
+
+      <form onSubmit={saveProduct} noValidate className="space-y-4 rounded-xl bg-white p-4 shadow-sm">
+        <h2 className="font-semibold">Thông tin sản phẩm</h2>
+        <FormErrors messages={formErrors} />
+        <ProductFields value={form} onChange={setForm} />
+        <div className="flex items-center gap-3">
+          <button
+            type="submit"
+            disabled={updateProduct.isPending}
+            className="rounded-lg bg-amber-400 px-5 py-2 text-sm font-semibold hover:bg-amber-500 disabled:opacity-50"
+          >
+            Lưu thông tin
+          </button>
+          {saved && (
+            <span role="status" className="text-sm text-emerald-700">
+              Đã lưu
+            </span>
+          )}
+        </div>
+      </form>
+
+      <section className="space-y-3 rounded-xl bg-white p-4 shadow-sm">
+        <h2 className="font-semibold">Phiên bản</h2>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead className="text-left text-slate-500">
+              <tr>
+                <th className="p-2">SKU</th>
+                <th className="p-2">Tên</th>
+                <th className="p-2">Giá</th>
+                <th className="p-2">Giá KM</th>
+                <th className="p-2">Tồn kho</th>
+                <th className="p-2">Đang bán</th>
+                <th className="p-2" />
+              </tr>
+            </thead>
+            <tbody>
+              {product.variants.map((variant) => (
+                <VariantRow key={variant.id} productId={product.id} variant={variant} />
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <form onSubmit={saveNewVariant} noValidate className="space-y-2 border-t border-slate-200 pt-3">
+          <h3 className="text-sm font-medium">Thêm phiên bản</h3>
+          <FormErrors messages={variantErrors} />
+          <VariantFields value={newVariant} onChange={setNewVariant} />
+          <button
+            type="submit"
+            disabled={addVariant.isPending}
+            className="rounded-lg border border-amber-500 px-4 py-1.5 text-sm font-medium text-amber-800 disabled:opacity-50"
+          >
+            Thêm phiên bản
+          </button>
+        </form>
+      </section>
+
+      <ProductImages product={product} />
+
+      <section className="rounded-xl border border-red-200 bg-white p-4">
+        <h2 className="font-semibold text-red-700">Xoá sản phẩm</h2>
+        <p className="mt-1 text-sm text-slate-500">
+          Chỉ xoá được sản phẩm chưa ai đặt mua. Muốn ngừng bán, bỏ chọn "Đang bán" ở trên.
+        </p>
+        {deleteError && (
+          <p role="alert" className="mt-2 text-sm text-red-700">
+            {deleteError}
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={handleDelete}
+          className="mt-3 rounded-lg border border-red-300 px-4 py-1.5 text-sm text-red-600 hover:bg-red-50"
+        >
+          Xoá sản phẩm
+        </button>
+      </section>
+    </div>
+  )
+}

@@ -140,6 +140,57 @@ export type Order = {
   updatedAt: string
 }
 
+// ---------- Admin ----------
+
+// A variant as the admin sees it: hidden ones (isActive = false) included
+export type AdminVariant = ProductVariant & { isActive: boolean }
+
+// GET /admin/products/:id (images only on the detail, not in the list)
+export type AdminProduct = {
+  id: number
+  categoryId: number
+  brandId: number
+  category: Category
+  brand: Brand
+  name: string
+  slug: string
+  shortDescription: string | null
+  description: string | null
+  specs: Record<string, string> | null
+  thumbnailUrl: string | null
+  isFeatured: boolean
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+  variants: AdminVariant[]
+  images?: ProductImage[]
+}
+
+// Body of POST /admin/products/:id/variants and one element of variants[] when creating
+export type VariantInput = {
+  sku: string
+  name: string
+  color?: string
+  storage?: string
+  price: number
+  salePrice?: number | null
+  stock: number
+  isActive?: boolean
+}
+
+// Product fields (no variants): body of PATCH /admin/products/:id
+export type ProductInput = {
+  categoryId: number
+  brandId: number
+  name: string
+  slug: string
+  shortDescription?: string
+  description?: string
+  specs?: Record<string, string>
+  isFeatured: boolean
+  isActive: boolean
+}
+
 // Body of POST /orders: only ids and quantities, the server looks up prices itself
 export type CreateOrderInput = {
   items: { variantId: number; quantity: number }[]

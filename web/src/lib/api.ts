@@ -72,7 +72,10 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   }
 
   const headers: Record<string, string> = { Accept: 'application/json' }
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  // FormData (file upload) is sent as multipart/form-data: the browser writes that
+  // Content-Type itself, with the boundary between parts. Everything else is JSON.
+  const isForm = body instanceof FormData
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
   // Sent automatically once a token exists (Part 10 stores it after login)
   const token = localStorage.getItem(TOKEN_KEY)
   if (token) headers.Authorization = `Bearer ${token}`
@@ -82,7 +85,7 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
     res = await fetch(url, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     })
   } catch {
     // fetch() only throws when there is no answer at all (server down, no network)

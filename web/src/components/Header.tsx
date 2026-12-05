@@ -44,6 +44,11 @@ export default function Header() {
         <div className="ml-auto flex items-center gap-4 text-sm font-medium text-slate-900">
           {user ? (
             <>
+              {user.role === 'admin' && (
+                <Link to="/admin" className="hover:underline">
+                  Quản trị
+                </Link>
+              )}
               <Link to="/tai-khoan" className="hover:underline">
                 Chào, {user.fullName}
               </Link>

@@ -1,4 +1,9 @@
-import { Route, Routes } from 'react-router'
+import { Navigate, Route, Routes } from 'react-router'
+import AdminLayout from './admin/AdminLayout.tsx'
+import AdminProductCreatePage from './admin/AdminProductCreatePage.tsx'
+import AdminProductEditPage from './admin/AdminProductEditPage.tsx'
+import AdminProductListPage from './admin/AdminProductListPage.tsx'
+import RequireAdmin from './auth/RequireAdmin.tsx'
 import RequireAuth from './auth/RequireAuth.tsx'
 import Layout from './components/Layout.tsx'
 import AccountPage from './pages/AccountPage.tsx'
@@ -68,6 +73,21 @@ export default function App() {
         />
         {/* "*" matches any URL not listed above */}
         <Route path="*" element={<NotFoundPage />} />
+      </Route>
+
+      {/* Admin area: its own layout (no shop header), admins only */}
+      <Route
+        path="admin"
+        element={
+          <RequireAdmin>
+            <AdminLayout />
+          </RequireAdmin>
+        }
+      >
+        <Route index element={<Navigate to="san-pham" replace />} />
+        <Route path="san-pham" element={<AdminProductListPage />} />
+        <Route path="san-pham/moi" element={<AdminProductCreatePage />} />
+        <Route path="san-pham/:id" element={<AdminProductEditPage />} />
       </Route>
     </Routes>
   )
