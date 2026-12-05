@@ -13,6 +13,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { AuthGuard } from './auth/guards/auth.guard.js';
 import { RolesGuard } from './auth/guards/roles.guard.js';
 import { OrdersModule } from './orders/orders.module.js';
+import { ReportsModule } from './reports/reports.module.js';
 
 @Module({
   imports: [
@@ -57,6 +58,7 @@ import { OrdersModule } from './orders/orders.module.js';
     UsersModule,
     AuthModule,
     OrdersModule,
+    ReportsModule,
   ],
   controllers: [AppController],
   providers: [
