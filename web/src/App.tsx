@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes } from 'react-router'
+import { lazy, Suspense } from 'react'
+import { Route, Routes } from 'react-router'
 import AdminLayout from './admin/AdminLayout.tsx'
 import AdminOrderDetailPage from './admin/AdminOrderDetailPage.tsx'
 import AdminOrderListPage from './admin/AdminOrderListPage.tsx'
@@ -20,6 +21,10 @@ import OrderSuccessPage from './pages/OrderSuccessPage.tsx'
 import ProductDetailPage from './pages/ProductDetailPage.tsx'
 import ProductListPage from './pages/ProductListPage.tsx'
 import RegisterPage from './pages/RegisterPage.tsx'
+
+// The dashboard pulls in the chart library (recharts, large). lazy(): its code is a separate
+// file, downloaded only when an admin opens /admin, never by shoppers.
+const AdminDashboardPage = lazy(() => import('./admin/AdminDashboardPage.tsx'))
 
 // URL -> page. Every route sits inside <Layout>, so all pages share the header and footer.
 export default function App() {
@@ -86,7 +91,15 @@ export default function App() {
           </RequireAdmin>
         }
       >
-        <Route index element={<Navigate to="san-pham" replace />} />
+        <Route
+          index
+          element={
+            // Shown while the dashboard file downloads
+            <Suspense fallback={<p className="text-slate-500">Đang tải...</p>}>
+              <AdminDashboardPage />
+            </Suspense>
+          }
+        />
         <Route path="san-pham" element={<AdminProductListPage />} />
         <Route path="san-pham/moi" element={<AdminProductCreatePage />} />
         <Route path="san-pham/:id" element={<AdminProductEditPage />} />

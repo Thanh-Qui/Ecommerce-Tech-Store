@@ -3,6 +3,7 @@ import { useAuth } from '../auth/auth-context.ts'
 
 // Side menu of the admin area. NavLink adds the "active" style to the current page.
 const NAV = [
+  { to: '/admin', label: 'Tổng quan' },
   { to: '/admin/san-pham', label: 'Sản phẩm' },
   { to: '/admin/don-hang', label: 'Đơn hàng' },
 ]
