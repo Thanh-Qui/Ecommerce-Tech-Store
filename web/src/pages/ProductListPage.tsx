@@ -127,7 +127,7 @@ export default function ProductListPage() {
                     )
                   }
                   className={`rounded-full border px-3 py-1 ${
-                    active ? 'border-amber-500 bg-amber-100 font-medium' : 'border-slate-300'
+                    active ? 'border-brand-600 bg-brand-50 font-medium' : 'border-slate-300'
                   }`}
                 >
                   {range.label}
@@ -138,7 +138,7 @@ export default function ProductListPage() {
         </fieldset>
 
         {hasFilters && (
-          <button type="button" onClick={() => setSearchParams({})} className="text-amber-700 underline">
+          <button type="button" onClick={() => setSearchParams({})} className="text-brand-600 underline">
             Xoá bộ lọc
           </button>
         )}

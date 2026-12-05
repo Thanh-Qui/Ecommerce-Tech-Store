@@ -14,9 +14,9 @@ export default function ProductCard({ product }: Props) {
   return (
     <Link
       to={`/san-pham/${product.slug}`}
-      className="group flex flex-col rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-100 transition duration-200 hover:-translate-y-1 hover:shadow-lg hover:ring-amber-300"
+      className="group flex flex-col rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-100 transition duration-200 hover:-translate-y-1 hover:shadow-lg hover:ring-brand-600"
     >
-      <div className="relative aspect-square overflow-hidden rounded-lg bg-slate-100">
+      <div className="relative aspect-square overflow-hidden rounded-xl bg-slate-50">
         {product.thumbnailUrl && (
           <img
             src={product.thumbnailUrl}
@@ -27,7 +27,7 @@ export default function ProductCard({ product }: Props) {
         )}
         {discount > 0 && (
           <span className="absolute left-2 top-2 rounded-full bg-red-600 px-2 py-0.5 text-xs font-semibold text-white shadow">
-            -{discount}%
+            Giảm {discount}%
           </span>
         )}
         {!product.inStock && (
@@ -39,7 +39,7 @@ export default function ProductCard({ product }: Props) {
 
       <p className="mt-3 text-xs uppercase tracking-wide text-slate-400">{product.brand.name}</p>
       {/* min-h keeps prices aligned when one name takes 1 line and another 2 */}
-      <h3 className="mt-1 line-clamp-2 min-h-10 text-sm font-medium text-slate-800 group-hover:text-amber-700">
+      <h3 className="mt-1 line-clamp-2 min-h-10 text-sm font-medium text-slate-800 group-hover:text-brand-600">
         {product.name}
       </h3>
 

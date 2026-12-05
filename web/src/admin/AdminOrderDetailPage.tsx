@@ -29,7 +29,7 @@ export default function AdminOrderDetailPage() {
 
   return (
     <section className="space-y-4">
-      <Link to="/admin/don-hang" className="text-sm text-amber-700 hover:underline">
+      <Link to="/admin/don-hang" className="text-sm text-brand-600 hover:underline">
         ‹ Danh sách đơn hàng
       </Link>
 
@@ -56,7 +56,7 @@ export default function AdminOrderDetailPage() {
             className={`rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-50 ${
               next === 'cancelled'
                 ? 'border border-red-300 text-red-600 hover:bg-red-50'
-                : 'bg-amber-400 hover:bg-amber-500'
+                : 'bg-brand-600 hover:bg-brand-700 text-white'
             }`}
           >
             {ACTION_LABELS[next]}

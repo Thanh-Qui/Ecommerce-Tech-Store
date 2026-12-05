@@ -92,7 +92,7 @@ export default function VariantRow({ productId, variant }: Props) {
           type="button"
           onClick={save}
           disabled={!dirty || updateVariant.isPending}
-          className="rounded bg-amber-400 px-3 py-1 text-sm font-medium text-slate-900 disabled:opacity-30"
+          className="rounded bg-brand-600 px-3 py-1 text-sm font-medium disabled:opacity-30 text-white"
         >
           Lưu
         </button>

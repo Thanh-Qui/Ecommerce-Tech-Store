@@ -24,7 +24,7 @@ export default function OrderSuccessPage() {
       </p>
 
       {order.paymentMethod === 'bank_transfer' ? (
-        <div className="mt-6 rounded-lg bg-amber-50 p-4 text-left text-sm">
+        <div className="mt-6 rounded-lg bg-brand-50 p-4 text-left text-sm">
           <p className="font-semibold">Chuyển khoản tới:</p>
           {/* Sample account for the learning project */}
           <p>Ngân hàng TechBank - STK 0123 456 789 - CTY TECHSTORE</p>
@@ -40,7 +40,7 @@ export default function OrderSuccessPage() {
         <Link to={`/tai-khoan/don-hang/${order.code}`} className="rounded-lg border border-slate-300 px-4 py-2">
           Xem đơn hàng
         </Link>
-        <Link to="/san-pham" className="rounded-lg bg-amber-400 px-4 py-2 font-medium">
+        <Link to="/san-pham" className="rounded-lg bg-brand-600 px-4 py-2 font-medium text-white">
           Tiếp tục mua sắm
         </Link>
       </div>

@@ -5,7 +5,7 @@ import FormErrors from '../components/FormErrors.tsx'
 import { ApiError } from '../lib/api.ts'
 import { safeRedirect } from '../lib/redirect.ts'
 
-const INPUT = 'mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-amber-500'
+const INPUT = 'mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-brand-600'
 
 export default function RegisterPage() {
   const { user, register } = useAuth()
@@ -87,14 +87,14 @@ export default function RegisterPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full rounded-lg bg-amber-400 py-2 font-semibold hover:bg-amber-500 disabled:opacity-50"
+          className="w-full rounded-lg bg-brand-600 py-2 font-semibold hover:bg-brand-700 disabled:opacity-50 text-white"
         >
           {submitting ? 'Đang tạo tài khoản...' : 'Đăng ký'}
         </button>
       </form>
       <p className="mt-4 text-center text-sm text-slate-500">
         Đã có tài khoản?{' '}
-        <Link to={`/dang-nhap?redirect=${encodeURIComponent(redirect)}`} className="text-amber-700 underline">
+        <Link to={`/dang-nhap?redirect=${encodeURIComponent(redirect)}`} className="text-brand-600 underline">
           Đăng nhập
         </Link>
       </p>

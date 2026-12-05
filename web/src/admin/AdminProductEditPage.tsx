@@ -80,11 +80,11 @@ function ProductEditor({ product }: { product: AdminProduct }) {
         <h1 className="text-xl font-bold">{product.name}</h1>
         <div className="flex gap-4 text-sm">
           {product.isActive && (
-            <Link to={`/san-pham/${product.slug}`} className="text-amber-700 hover:underline">
+            <Link to={`/san-pham/${product.slug}`} className="text-brand-600 hover:underline">
               Xem trên cửa hàng ↗
             </Link>
           )}
-          <Link to="/admin/san-pham" className="text-amber-700 hover:underline">
+          <Link to="/admin/san-pham" className="text-brand-600 hover:underline">
             ‹ Danh sách
           </Link>
         </div>
@@ -98,7 +98,7 @@ function ProductEditor({ product }: { product: AdminProduct }) {
           <button
             type="submit"
             disabled={updateProduct.isPending}
-            className="rounded-lg bg-amber-400 px-5 py-2 text-sm font-semibold hover:bg-amber-500 disabled:opacity-50"
+            className="rounded-lg bg-brand-600 px-5 py-2 text-sm font-semibold hover:bg-brand-700 disabled:opacity-50 text-white"
           >
             Lưu thông tin
           </button>
@@ -140,7 +140,7 @@ function ProductEditor({ product }: { product: AdminProduct }) {
           <button
             type="submit"
             disabled={addVariant.isPending}
-            className="rounded-lg border border-amber-500 px-4 py-1.5 text-sm font-medium text-amber-800 disabled:opacity-50"
+            className="rounded-lg border border-brand-600 px-4 py-1.5 text-sm font-medium text-brand-700 disabled:opacity-50"
           >
             Thêm phiên bản
           </button>

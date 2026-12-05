@@ -14,7 +14,7 @@ export default function Footer() {
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4">
         <div className="lg:col-span-2">
           <Link to="/" className="flex items-center gap-2 text-white">
-            <span className="grid size-8 place-items-center rounded-lg bg-amber-400 text-slate-900">
+            <span className="grid size-8 place-items-center rounded-lg bg-brand-600 text-white">
               <BoltIcon className="size-4" fill="currentColor" />
             </span>
             <span className="text-lg font-extrabold">TechStore</span>
@@ -30,7 +30,7 @@ export default function Footer() {
           <ul className="mt-3 space-y-2 text-sm">
             {categories.map((category) => (
               <li key={category.id}>
-                <Link to={`/san-pham?category=${category.slug}`} className="hover:text-amber-400">
+                <Link to={`/san-pham?category=${category.slug}`} className="hover:text-brand-400">
                   {category.name}
                 </Link>
               </li>
@@ -42,13 +42,13 @@ export default function Footer() {
           <h3 className="text-sm font-semibold text-white">Hỗ trợ khách hàng</h3>
           <ul className="mt-3 space-y-2 text-sm">
             <li className="flex items-center gap-2">
-              <PhoneIcon className="size-4 text-amber-400" /> 1800 1234 (miễn phí)
+              <PhoneIcon className="size-4 text-brand-400" /> 1800 1234 (miễn phí)
             </li>
             <li className="flex items-center gap-2">
-              <MailIcon className="size-4 text-amber-400" /> hotro@techstore.local
+              <MailIcon className="size-4 text-brand-400" /> hotro@techstore.local
             </li>
             <li>
-              <Link to="/tai-khoan/don-hang" className="hover:text-amber-400">
+              <Link to="/tai-khoan/don-hang" className="hover:text-brand-400">
                 Tra cứu đơn hàng
               </Link>
             </li>

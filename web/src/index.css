@@ -1,5 +1,31 @@
 @import 'tailwindcss';
 
+/* Shop colors: one red "brand" scale used everywhere (bg-brand-600, text-brand-600...).
+   Change these values to re-theme the whole site. */
+@theme {
+  --color-brand-50: #fff1f2;
+  --color-brand-100: #ffe1e4;
+  --color-brand-200: #ffc7cd;
+  --color-brand-300: #ff9ba6;
+  --color-brand-400: #ff5f72;
+  --color-brand-500: #f42a43;
+  --color-brand-600: #d70018;
+  --color-brand-700: #b50014;
+  --color-brand-800: #950516;
+  --color-brand-900: #7c0a17;
+
+  /* animate-fade: soft fade-in, used when the home slider changes slide */
+  --animate-fade: fade 0.5s ease;
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
 @layer base {
   html {
     scroll-behavior: smooth;
@@ -18,11 +44,19 @@
 
   /* A clear outline when moving around with the keyboard (Tab), not on mouse clicks */
   :focus-visible {
-    outline: 2px solid var(--color-amber-500);
+    outline: 2px solid var(--color-brand-500);
     outline-offset: 2px;
   }
 
   ::selection {
-    background: var(--color-amber-200);
+    background: var(--color-brand-100);
+  }
+}
+
+/* Hide the scrollbar of horizontal strips (category menu) but keep them scrollable */
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
   }
 }

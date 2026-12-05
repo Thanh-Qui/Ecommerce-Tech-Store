@@ -2,7 +2,7 @@ import type { AdminProduct, ProductInput, VariantInput } from '../lib/types.ts'
 
 // Tailwind classes shared by every admin input
 export const ADMIN_INPUT =
-  'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-amber-500'
+  'mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-brand-600'
 
 // What the inputs hold. HTML inputs always give strings ("18990000"),
 // so the form keeps strings and converts to numbers only when sending.

@@ -93,7 +93,7 @@ export default function AdminOrderListPage() {
               {data.items.map((order) => (
                 <tr key={order.id} className="border-t border-slate-100">
                   <td className="p-3">
-                    <Link to={`/admin/don-hang/${order.code}`} className="font-mono font-medium text-amber-700 hover:underline">
+                    <Link to={`/admin/don-hang/${order.code}`} className="font-mono font-medium text-brand-600 hover:underline">
                       {order.code}
                     </Link>
                   </td>

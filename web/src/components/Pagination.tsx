@@ -36,7 +36,7 @@ export default function Pagination({ page, totalPages, onChange }: Props) {
             key={item}
             type="button"
             aria-current={item === page ? 'page' : undefined}
-            className={`${button} ${item === page ? 'bg-amber-400 font-semibold' : 'bg-white'}`}
+            className={`${button} ${item === page ? 'bg-brand-600 font-semibold text-white' : 'bg-white'}`}
             onClick={() => onChange(item)}
           >
             {item}
