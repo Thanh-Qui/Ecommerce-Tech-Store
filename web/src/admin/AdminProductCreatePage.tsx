@@ -38,7 +38,7 @@ export default function AdminProductCreatePage() {
     <form onSubmit={handleSubmit} noValidate className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-xl font-bold">Thêm sản phẩm</h1>
-        <Link to="/admin/san-pham" className="text-sm text-amber-700 hover:underline">
+        <Link to="/admin/san-pham" className="text-sm text-brand-600 hover:underline">
           ‹ Danh sách
         </Link>
       </div>
@@ -68,7 +68,7 @@ export default function AdminProductCreatePage() {
             </button>
           </div>
         ))}
-        <button type="button" onClick={() => setVariants([...variants, EMPTY_VARIANT])} className="text-sm text-amber-700 underline">
+        <button type="button" onClick={() => setVariants([...variants, EMPTY_VARIANT])} className="text-sm text-brand-600 underline">
           + Thêm phiên bản
         </button>
       </section>
@@ -76,7 +76,7 @@ export default function AdminProductCreatePage() {
       <button
         type="submit"
         disabled={createProduct.isPending}
-        className="rounded-lg bg-amber-400 px-6 py-2 font-semibold hover:bg-amber-500 disabled:opacity-50"
+        className="rounded-lg bg-brand-600 px-6 py-2 font-semibold hover:bg-brand-700 disabled:opacity-50 text-white"
       >
         {createProduct.isPending ? 'Đang lưu...' : 'Tạo sản phẩm'}
       </button>

@@ -16,7 +16,7 @@ export default function OrderHistoryPage() {
     <section className="mx-auto max-w-3xl">
       <div className="mb-4 flex items-baseline justify-between">
         <h1 className="text-xl font-bold">Đơn hàng của tôi</h1>
-        <Link to="/tai-khoan" className="text-sm text-amber-700 hover:underline">
+        <Link to="/tai-khoan" className="text-sm text-brand-600 hover:underline">
           ‹ Tài khoản
         </Link>
       </div>
@@ -27,7 +27,7 @@ export default function OrderHistoryPage() {
       {data && data.total === 0 && (
         <div className="rounded-2xl bg-white p-8 text-center shadow-sm">
           <p className="text-slate-500">Bạn chưa có đơn hàng nào.</p>
-          <Link to="/san-pham" className="mt-3 inline-block text-amber-700 underline">
+          <Link to="/san-pham" className="mt-3 inline-block text-brand-600 underline">
             Bắt đầu mua sắm
           </Link>
         </div>

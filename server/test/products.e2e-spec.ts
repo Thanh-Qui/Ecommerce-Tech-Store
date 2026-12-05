@@ -48,7 +48,7 @@ describe('Product entities (e2e)', () => {
       .get('/api/v1/products?category=laptop&sort=price_asc')
       .expect(200);
 
-    expect(res.body.total).toBe(9);
+    expect(res.body.total).toBe(12); // laptops in database/seed.sql: update with the seed
     const prices = res.body.items.map(
       (item: { fromPrice: number }) => item.fromPrice,
     );

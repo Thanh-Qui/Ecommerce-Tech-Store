@@ -40,7 +40,7 @@ export default function AdminProductListPage() {
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-xl font-bold">Sản phẩm {data && <span className="text-slate-400">({data.total})</span>}</h1>
-        <Link to="/admin/san-pham/moi" className="rounded-lg bg-amber-400 px-4 py-2 text-sm font-medium hover:bg-amber-500">
+        <Link to="/admin/san-pham/moi" className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium hover:bg-brand-700 text-white">
           + Thêm sản phẩm
         </Link>
       </div>
@@ -95,7 +95,7 @@ export default function AdminProductListPage() {
                             <span className="ml-2 rounded bg-slate-200 px-1.5 py-0.5 text-xs text-slate-600">Đang ẩn</span>
                           )}
                           {product.isFeatured && (
-                            <span className="ml-2 rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-800">Nổi bật</span>
+                            <span className="ml-2 rounded bg-brand-50 px-1.5 py-0.5 text-xs text-brand-700">Nổi bật</span>
                           )}
                         </span>
                       </Link>

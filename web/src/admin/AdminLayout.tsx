@@ -24,10 +24,10 @@ export default function AdminLayout() {
       <header className="sticky top-0 z-30 bg-slate-900 text-white shadow">
         <div className="flex items-center justify-between gap-4 px-4 py-3">
           <Link to="/admin" className="flex items-center gap-2 text-lg font-bold">
-            <span className="grid size-8 place-items-center rounded-lg bg-amber-400 text-slate-900">
+            <span className="grid size-8 place-items-center rounded-lg bg-brand-600 text-white">
               <BoltIcon className="size-4" fill="currentColor" />
             </span>
-            TechStore <span className="text-amber-400">Admin</span>
+            TechStore <span className="text-brand-400">Admin</span>
           </Link>
           <div className="flex items-center gap-1 text-sm">
             <Link
@@ -38,7 +38,7 @@ export default function AdminLayout() {
               <span className="hidden sm:inline">Về cửa hàng</span>
             </Link>
             <span className="hidden items-center gap-2 px-2 text-slate-300 md:flex">
-              <span className="grid size-7 place-items-center rounded-full bg-slate-700 text-xs font-semibold text-amber-300">
+              <span className="grid size-7 place-items-center rounded-full bg-slate-700 text-xs font-semibold text-brand-400">
                 {user?.fullName.charAt(0).toUpperCase()}
               </span>
               {user?.fullName}
@@ -69,7 +69,7 @@ export default function AdminLayout() {
               className={({ isActive }) =>
                 `flex items-center gap-2.5 whitespace-nowrap rounded-lg px-3 py-2 text-sm transition ${
                   isActive
-                    ? 'bg-amber-100 font-semibold text-amber-900'
+                    ? 'bg-brand-50 font-semibold text-brand-800'
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`
               }

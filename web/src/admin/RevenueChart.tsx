@@ -25,7 +25,7 @@ export default function RevenueChart({ data }: { data: DailyRevenue[] }) {
           labelFormatter={(label) => `Ngày ${shortDate(String(label))}`}
           formatter={(value) => [formatPrice(Number(value)), 'Doanh thu']}
         />
-        <Bar dataKey="revenue" fill="#f59e0b" radius={[4, 4, 0, 0]} />
+        <Bar dataKey="revenue" fill="#d70018" radius={[4, 4, 0, 0]} />
       </BarChart>
     </ResponsiveContainer>
   )

@@ -106,13 +106,13 @@ export class CreateProductDto {
   @IsObject({ message: 'specs phải là một object' })
   specs?: Record<string, string>;
 
-  // A full URL (seed images: https://placehold.co/...) or an image uploaded to this
-  // server (/uploads/products/<file>, see the upload task). @IsUrl would refuse the
-  // second form: it is a path, not a full URL.
+  // A full URL (https://...), an image uploaded to this server (/uploads/products/<file>,
+  // see the upload task) or a sample image of seed.sql served by the web app
+  // (/images/products/<file>). @IsUrl would refuse the paths: they are not full URLs.
   @IsOptional()
-  @Matches(/^(https?:\/\/\S+|\/uploads\/\S+)$/, {
+  @Matches(/^(https?:\/\/\S+|\/(uploads|images)\/\S+)$/, {
     message:
-      'thumbnailUrl phải là URL http(s) hoặc ảnh đã upload (/uploads/...)',
+      'thumbnailUrl phải là URL http(s), ảnh đã upload (/uploads/...) hoặc ảnh mẫu (/images/...)',
   })
   @MaxLength(500)
   thumbnailUrl?: string;

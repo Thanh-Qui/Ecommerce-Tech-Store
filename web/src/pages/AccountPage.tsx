@@ -27,7 +27,7 @@ export default function AccountPage() {
       </dl>
       <Link
         to="/tai-khoan/don-hang"
-        className="mt-6 block rounded-lg bg-amber-400 px-4 py-2 text-center font-medium hover:bg-amber-500"
+        className="mt-6 block rounded-lg bg-brand-600 px-4 py-2 text-center font-medium hover:bg-brand-700 text-white"
       >
         Đơn hàng của tôi
       </Link>

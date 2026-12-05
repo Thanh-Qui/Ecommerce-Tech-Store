@@ -9,7 +9,7 @@ import { useCreateOrder } from '../lib/orders.ts'
 import { FREE_SHIPPING_FROM, shippingFeeFor } from '../lib/shipping.ts'
 import type { PaymentMethod } from '../lib/types.ts'
 
-const INPUT = 'mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-amber-500'
+const INPUT = 'mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-brand-600'
 
 const PAYMENT_OPTIONS: { value: PaymentMethod; label: string; hint: string }[] = [
   { value: 'cod', label: 'Thanh toán khi nhận hàng (COD)', hint: 'Trả tiền mặt cho nhân viên giao hàng' },
@@ -41,7 +41,7 @@ export default function CheckoutPage() {
     return (
       <section className="mx-auto max-w-lg rounded-2xl bg-white p-6 text-center shadow-sm">
         <h1 className="text-xl font-bold">Giỏ hàng trống</h1>
-        <Link to="/san-pham" className="mt-4 inline-block text-amber-700 underline">
+        <Link to="/san-pham" className="mt-4 inline-block text-brand-600 underline">
           Tiếp tục mua sắm
         </Link>
       </section>
@@ -84,7 +84,7 @@ export default function CheckoutPage() {
         {stockProblem && (
           <p className="text-sm">
             Sản phẩm vừa hết hoặc không đủ số lượng.{' '}
-            <Link to="/gio-hang" className="font-medium text-amber-700 underline">
+            <Link to="/gio-hang" className="font-medium text-brand-600 underline">
               Sửa giỏ hàng
             </Link>
           </p>
@@ -126,7 +126,7 @@ export default function CheckoutPage() {
             <label
               key={option.value}
               className={`flex cursor-pointer gap-3 rounded-lg border p-3 text-sm ${
-                form.paymentMethod === option.value ? 'border-amber-500 bg-amber-50' : 'border-slate-300'
+                form.paymentMethod === option.value ? 'border-brand-600 bg-brand-50' : 'border-slate-300'
               }`}
             >
               <input

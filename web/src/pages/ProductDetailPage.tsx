@@ -104,7 +104,7 @@ function ProductView({ product }: { product: ProductDetail }) {
   }
 
   const optionClass = (active: boolean) =>
-    `rounded-lg border px-3 py-2 text-sm ${active ? 'border-amber-500 bg-amber-50 font-semibold' : 'border-slate-300 bg-white'}`
+    `rounded-lg border px-3 py-2 text-sm ${active ? 'border-brand-600 bg-brand-50 font-semibold' : 'border-slate-300 bg-white'}`
 
   return (
     <div className="space-y-8">
@@ -134,7 +134,7 @@ function ProductView({ product }: { product: ProductDetail }) {
                   type="button"
                   onClick={() => setImageIndex(index)}
                   className={`h-16 w-16 overflow-hidden rounded-lg border-2 ${
-                    index === imageIndex ? 'border-amber-500' : 'border-transparent'
+                    index === imageIndex ? 'border-brand-600' : 'border-transparent'
                   }`}
                 >
                   <img src={url} alt={`Ảnh ${index + 1}`} className="h-full w-full object-cover" />
@@ -246,21 +246,58 @@ function ProductView({ product }: { product: ProductDetail }) {
         </div>
       </div>
 
-      {product.specs && (
-        <section className="rounded-2xl bg-white p-4 shadow-sm md:p-6">
-          <h2 className="mb-3 text-lg font-bold">Thông số kỹ thuật</h2>
-          <table className="w-full text-sm">
-            <tbody>
-              {Object.entries(product.specs).map(([key, value]) => (
-                <tr key={key} className="border-b border-slate-100 last:border-0">
-                  <th className="w-1/3 py-2 pr-4 text-left font-normal text-slate-500">{SPEC_LABELS[key] ?? key}</th>
-                  <td className="py-2">{value}</td>
-                </tr>
+      <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+        {product.description && (
+          <section className="rounded-2xl bg-white p-4 shadow-sm md:p-6">
+            <h2 className="mb-3 text-lg font-bold">Đặc điểm nổi bật</h2>
+            <Description text={product.description} />
+          </section>
+        )}
+
+        {product.specs && (
+          <section className="h-fit rounded-2xl bg-white p-4 shadow-sm md:p-6 lg:col-start-2">
+            <h2 className="mb-3 text-lg font-bold">Thông số kỹ thuật</h2>
+            <table className="w-full text-sm">
+              <tbody>
+                {Object.entries(product.specs).map(([key, value]) => (
+                  <tr key={key} className="border-b border-slate-100 odd:bg-slate-50 last:border-0">
+                    <th className="w-2/5 px-3 py-2.5 text-left font-normal text-slate-500">{SPEC_LABELS[key] ?? key}</th>
+                    <td className="px-3 py-2.5">{value}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </section>
+        )}
+      </div>
+    </div>
+  )
+}
+
+// Plain-text description from the database: a blank line starts a new paragraph,
+// lines starting with "- " become a bullet list. No HTML is ever injected.
+function Description({ text }: { text: string }) {
+  return (
+    <div className="space-y-3 text-sm leading-relaxed text-slate-700">
+      {text.split(/\n\s*\n/).map((block, i) => {
+        const lines = block
+          .split('\n')
+          .map((line) => line.trim())
+          .filter(Boolean)
+        if (lines.every((line) => line.startsWith('- '))) {
+          return (
+            <ul key={i} className="space-y-1.5">
+              {lines.map((line) => (
+                <li key={line} className="flex gap-2">
+                  <span className="mt-2 size-1.5 shrink-0 rounded-full bg-brand-600" />
+                  {line.slice(2)}
+                </li>
               ))}
-            </tbody>
-          </table>
-        </section>
-      )}
+            </ul>
+          )
+        }
+        return <p key={i}>{lines.join(' ')}</p>
+      })}
     </div>
   )
 }

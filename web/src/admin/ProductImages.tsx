@@ -32,7 +32,7 @@ export default function ProductImages({ product }: { product: AdminProduct }) {
     <section className="space-y-3 rounded-xl bg-white p-4 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold">Ảnh sản phẩm ({images.length})</h2>
-        <label className="cursor-pointer rounded-lg bg-amber-400 px-3 py-1.5 text-sm font-medium hover:bg-amber-500">
+        <label className="cursor-pointer rounded-lg bg-brand-600 px-3 py-1.5 text-sm font-medium hover:bg-brand-700 text-white">
           {upload.isPending ? 'Đang tải lên...' : '+ Tải ảnh lên'}
           <input
             type="file"
@@ -58,15 +58,15 @@ export default function ProductImages({ product }: { product: AdminProduct }) {
               <img
                 src={image.url}
                 alt=""
-                className={`aspect-square w-full rounded-lg bg-slate-100 object-cover ${isThumbnail ? 'ring-2 ring-amber-500' : ''}`}
+                className={`aspect-square w-full rounded-lg bg-slate-100 object-cover ${isThumbnail ? 'ring-2 ring-brand-600' : ''}`}
               />
               {isThumbnail ? (
-                <p className="font-medium text-amber-700">Ảnh đại diện</p>
+                <p className="font-medium text-brand-600">Ảnh đại diện</p>
               ) : (
                 <button
                   type="button"
                   onClick={() => run(() => updateProduct.mutateAsync({ thumbnailUrl: image.url }))}
-                  className="text-amber-700 underline"
+                  className="text-brand-600 underline"
                 >
                   Đặt làm ảnh đại diện
                 </button>

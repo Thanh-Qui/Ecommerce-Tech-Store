@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800"><g transform="translate(-66.66666666666666 200) scale(0.5)"><ellipse cx="400" cy="730" rx="170" ry="15.299999999999999" fill="#0f172a" opacity=".13"/>
+    <defs><linearGradient id="bd2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#515255"/><stop offset=".55" stop-color="#2b2c30"/>
+      <stop offset="1" stop-color="#26272a"/></linearGradient></defs>
+    <rect x="255" y="80" width="290" height="620" rx="52" fill="url(#bd2)" stroke="#202124" stroke-width="2"/><rect x="284" y="106" width="92" height="166" rx="44" fill="#27282b"/>
+  <circle cx="330" cy="150" r="29" fill="#16161a"/>
+  <circle cx="330" cy="150" r="19.14" fill="#24344a"/>
+  <circle cx="330" cy="150" r="9.28" fill="#0b0f16"/>
+  <circle cx="322.75" cy="142.75" r="4.0600000000000005" fill="#fff" opacity=".55"/>
+  <circle cx="330" cy="228" r="29" fill="#16161a"/>
+  <circle cx="330" cy="228" r="19.14" fill="#24344a"/>
+  <circle cx="330" cy="228" r="9.28" fill="#0b0f16"/>
+  <circle cx="322.75" cy="220.75" r="4.0600000000000005" fill="#fff" opacity=".55"/><circle cx="360" cy="262" r="7" fill="#f6ecc9"/></g><g transform="translate(200 200) scale(0.5)"><ellipse cx="400" cy="730" rx="170" ry="15.299999999999999" fill="#0f172a" opacity=".13"/>
+    <defs><linearGradient id="bd3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f4cdd6"/><stop offset=".55" stop-color="#f1c2cd"/>
+      <stop offset="1" stop-color="#d4abb4"/></linearGradient></defs>
+    <rect x="255" y="80" width="290" height="620" rx="52" fill="url(#bd3)" stroke="#b5929a" stroke-width="2"/><rect x="284" y="106" width="92" height="166" rx="44" fill="#d9afb9"/>
+  <circle cx="330" cy="150" r="29" fill="#16161a"/>
+  <circle cx="330" cy="150" r="19.14" fill="#24344a"/>
+  <circle cx="330" cy="150" r="9.28" fill="#0b0f16"/>
+  <circle cx="322.75" cy="142.75" r="4.0600000000000005" fill="#fff" opacity=".55"/>
+  <circle cx="330" cy="228" r="29" fill="#16161a"/>
+  <circle cx="330" cy="228" r="19.14" fill="#24344a"/>
+  <circle cx="330" cy="228" r="9.28" fill="#0b0f16"/>
+  <circle cx="322.75" cy="220.75" r="4.0600000000000005" fill="#fff" opacity=".55"/><circle cx="360" cy="262" r="7" fill="#f6ecc9"/></g><g transform="translate(466.66666666666674 200) scale(0.5)"><ellipse cx="400" cy="730" rx="170" ry="15.299999999999999" fill="#0f172a" opacity=".13"/>
+    <defs><linearGradient id="bd4" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6da2a6"/><stop offset=".55" stop-color="#4d8e92"/>
+      <stop offset="1" stop-color="#447d80"/></linearGradient></defs>
+    <rect x="255" y="80" width="290" height="620" rx="52" fill="url(#bd4)" stroke="#3a6b6e" stroke-width="2"/><rect x="284" y="106" width="92" height="166" rx="44" fill="#458083"/>
+  <circle cx="330" cy="150" r="29" fill="#16161a"/>
+  <circle cx="330" cy="150" r="19.14" fill="#24344a"/>
+  <circle cx="330" cy="150" r="9.28" fill="#0b0f16"/>
+  <circle cx="322.75" cy="142.75" r="4.0600000000000005" fill="#fff" opacity=".55"/>
+  <circle cx="330" cy="228" r="29" fill="#16161a"/>
+  <circle cx="330" cy="228" r="19.14" fill="#24344a"/>
+  <circle cx="330" cy="228" r="9.28" fill="#0b0f16"/>
+  <circle cx="322.75" cy="220.75" r="4.0600000000000005" fill="#fff" opacity=".55"/><circle cx="360" cy="262" r="7" fill="#f6ecc9"/></g></svg>

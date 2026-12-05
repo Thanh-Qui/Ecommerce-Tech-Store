@@ -10,14 +10,14 @@ export default function CartPage() {
   if (items.length === 0) {
     return (
       <section className="rounded-2xl bg-white px-6 py-14 text-center shadow-sm">
-        <span className="mx-auto grid size-16 place-items-center rounded-full bg-amber-100 text-amber-600">
+        <span className="mx-auto grid size-16 place-items-center rounded-full bg-brand-50 text-brand-600">
           <CartIcon className="size-8" />
         </span>
         <h1 className="mt-4 text-xl font-bold">Giỏ hàng trống</h1>
         <p className="mt-2 text-slate-500">Hãy chọn vài món bạn thích nhé.</p>
         <Link
           to="/san-pham"
-          className="mt-6 inline-block rounded-full bg-amber-400 px-6 py-2.5 font-semibold text-slate-900 transition hover:bg-amber-300"
+          className="mt-6 inline-block rounded-full bg-brand-600 px-6 py-2.5 font-semibold transition hover:bg-brand-700 text-white"
         >
           Tiếp tục mua sắm
         </Link>

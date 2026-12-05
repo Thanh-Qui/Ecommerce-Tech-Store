@@ -29,7 +29,7 @@ export default function OrderDetailPage() {
 
   return (
     <section className="mx-auto max-w-3xl space-y-4">
-      <Link to="/tai-khoan/don-hang" className="text-sm text-amber-700 hover:underline">
+      <Link to="/tai-khoan/don-hang" className="text-sm text-brand-600 hover:underline">
         ‹ Đơn hàng của tôi
       </Link>
 

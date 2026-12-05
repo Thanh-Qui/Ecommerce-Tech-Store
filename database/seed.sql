@@ -5,7 +5,8 @@
 -- WARNING: deletes all catalog and order data first. Local development only.
 --
 -- Prices are in VND and only illustrative; specs are simplified sample data.
--- Images use placehold.co placeholders until real product photos are uploaded.
+-- Images are illustrations stored in web/public/images (served by the web app at /images/...),
+-- drawn by web/scripts/generate-product-images.mjs. Real photos can be uploaded in the admin pages.
 -- =============================================================================
 
 SET NOCOUNT ON;
@@ -64,10 +65,13 @@ INSERT INTO Brands (name, slug) VALUES
   (N'Dell',    'dell'),
   (N'HP',      'hp'),
   (N'Lenovo',  'lenovo'),
-  (N'Acer',    'acer');
+  (N'Acer',    'acer'),
+  (N'Sony',    'sony'),
+  (N'Logitech','logitech'),
+  (N'Anker',   'anker');
 
--- Placeholder logo for every brand
-UPDATE Brands SET logoUrl = 'https://placehold.co/200x80?text=' + REPLACE(name, ' ', '+');
+-- Logo of every brand (a simple text badge, see web/public/images/brands)
+UPDATE Brands SET logoUrl = '/images/brands/' + slug + '.svg';
 
 -- -----------------------------------------------------------------------------
 -- 4. Products
@@ -157,20 +161,82 @@ FROM (VALUES
    N'{"type":"Củ sạc","power":"25W","port":"USB-C","standard":"Super Fast Charging, PD 3.0"}', 0),
   ('phu-kien', 'xiaomi', N'Pin sạc dự phòng Xiaomi 10000mAh 22.5W', 'pin-du-phong-xiaomi-10000mah',
    N'Nhỏ gọn, sạc nhanh 2 chiều 22.5W.',
-   N'{"type":"Pin sạc dự phòng","capacity":"10000 mAh","power":"22.5W","ports":"USB-A, USB-C"}', 0)
+   N'{"type":"Pin sạc dự phòng","capacity":"10000 mAh","power":"22.5W","ports":"USB-A, USB-C"}', 0),
+  -- ===== Added later: more phones =====
+  ('dien-thoai', 'apple', N'iPhone Air', 'iphone-air',
+   N'Mỏng nhất từ trước đến nay, chỉ 5.6 mm.',
+   N'{"screen":"6.5 inch OLED 120Hz","chip":"Apple A19 Pro","ram":"12GB","rearCamera":"48MP","frontCamera":"18MP","battery":"3149 mAh","os":"iOS 26"}', 1),
+  ('dien-thoai', 'samsung', N'Samsung Galaxy Z Flip7', 'samsung-galaxy-z-flip7',
+   N'Gập vỏ sò nhỏ gọn, màn hình ngoài 4.1 inch.',
+   N'{"screen":"6.9 inch (chính) + 4.1 inch (phụ) 120Hz","chip":"Exynos 2500","ram":"12GB","rearCamera":"50MP + 12MP","frontCamera":"10MP","battery":"4300 mAh","os":"Android 16"}', 1),
+  ('dien-thoai', 'samsung', N'Samsung Galaxy S25 FE', 'samsung-galaxy-s25-fe',
+   N'Cấu hình cao cấp, giá dễ chịu.',
+   N'{"screen":"6.7 inch Dynamic AMOLED 2X 120Hz","chip":"Exynos 2400","ram":"8GB","rearCamera":"50MP + 12MP + 8MP","frontCamera":"12MP","battery":"4900 mAh","os":"Android 16"}', 0),
+  ('dien-thoai', 'xiaomi', N'Xiaomi Redmi 15C', 'xiaomi-redmi-15c',
+   N'Pin 6000 mAh, màn hình lớn, giá rẻ.',
+   N'{"screen":"6.9 inch IPS LCD 120Hz","chip":"MediaTek Helio G81 Ultra","ram":"4GB / 8GB","rearCamera":"50MP","frontCamera":"8MP","battery":"6000 mAh","os":"Android 15"}', 0),
+  ('dien-thoai', 'oppo', N'OPPO A5 Pro', 'oppo-a5-pro',
+   N'Bền bỉ chuẩn quân đội, chống nước IP69.',
+   N'{"screen":"6.67 inch IPS LCD 120Hz","chip":"MediaTek Dimensity 6300","ram":"8GB","rearCamera":"50MP + 2MP","frontCamera":"8MP","battery":"5800 mAh","os":"Android 15"}', 0),
+
+  -- ===== Added later: more laptops =====
+  ('laptop', 'apple', N'MacBook Air 15 inch M4', 'macbook-air-15-m4',
+   N'Màn hình 15 inch rộng rãi mà vẫn mỏng nhẹ.',
+   N'{"cpu":"Apple M4 10 nhân","ram":"16GB","storage":"SSD 256GB / 512GB","screen":"15.3 inch Liquid Retina","gpu":"GPU 10 nhân","weight":"1.51 kg","os":"macOS"}', 0),
+  ('laptop', 'asus', N'ASUS Zenbook 14 OLED', 'asus-zenbook-14-oled',
+   N'Màn hình OLED 3K, nặng chỉ 1.2 kg.',
+   N'{"cpu":"Intel Core Ultra 7 255H","ram":"16GB","storage":"SSD 512GB","screen":"14 inch 3K OLED 120Hz","gpu":"Intel Arc Graphics","weight":"1.2 kg","os":"Windows 11"}', 0),
+  ('laptop', 'hp', N'HP Victus 15', 'hp-victus-15',
+   N'Laptop gaming hiệu năng tốt trong tầm giá.',
+   N'{"cpu":"AMD Ryzen 5 8645HS","ram":"16GB","storage":"SSD 512GB","screen":"15.6 inch Full HD 144Hz","gpu":"NVIDIA GeForce RTX 4050 6GB","weight":"2.29 kg","os":"Windows 11"}', 0),
+
+  -- ===== Added later: more tablets =====
+  ('tablet', 'apple', N'iPad 11 inch A16 Wi-Fi', 'ipad-11-a16-wifi',
+   N'iPad phổ thông, chip A16, nhiều màu trẻ trung.',
+   N'{"screen":"11 inch Liquid Retina","chip":"Apple A16","ram":"6GB","rearCamera":"12MP","frontCamera":"12MP","battery":"Lên đến 10 giờ","os":"iPadOS 26"}', 0),
+  ('tablet', 'apple', N'iPad Pro 11 inch M5 Wi-Fi', 'ipad-pro-11-m5-wifi',
+   N'Màn hình OLED Tandem siêu sáng, chip M5.',
+   N'{"screen":"11 inch Ultra Retina XDR OLED 120Hz","chip":"Apple M5","ram":"12GB","rearCamera":"12MP","frontCamera":"12MP","battery":"Lên đến 10 giờ","os":"iPadOS 26"}', 0),
+  ('tablet', 'xiaomi', N'Xiaomi Pad 7', 'xiaomi-pad-7',
+   N'Màn hình 3.2K 144Hz cho giải trí và học tập.',
+   N'{"screen":"11.2 inch LCD 3.2K 144Hz","chip":"Snapdragon 7+ Gen 3","ram":"8GB","rearCamera":"13MP","frontCamera":"8MP","battery":"8850 mAh","os":"Android 15"}', 0),
+  ('tablet', 'lenovo', N'Lenovo Idea Tab Pro', 'lenovo-idea-tab-pro',
+   N'Màn hình 12.7 inch, kèm bút cảm ứng.',
+   N'{"screen":"12.7 inch LTPS 3K 144Hz","chip":"MediaTek Dimensity 8300","ram":"8GB","rearCamera":"13MP","frontCamera":"8MP","battery":"10200 mAh","os":"Android 14"}', 0),
+
+  -- ===== Added later: more accessories =====
+  ('phu-kien', 'apple', N'AirPods Pro 3', 'airpods-pro-3',
+   N'Chống ồn chủ động mạnh mẽ, đo nhịp tim khi tập luyện.',
+   N'{"type":"Tai nghe True Wireless chống ồn","connection":"Bluetooth 5.3","battery":"Đến 8 giờ (một lần sạc)","charging":"USB-C, MagSafe"}', 1),
+  ('phu-kien', 'samsung', N'Samsung Galaxy Buds3 FE', 'samsung-galaxy-buds3-fe',
+   N'Chống ồn ANC, thiết kế thanh cầm quen thuộc.',
+   N'{"type":"Tai nghe True Wireless chống ồn","connection":"Bluetooth 5.4","battery":"Đến 30 giờ (kèm hộp sạc)","charging":"USB-C"}', 0),
+  ('phu-kien', 'sony', N'Tai nghe Sony WH-1000XM6', 'sony-wh-1000xm6',
+   N'Tai nghe chụp tai chống ồn hàng đầu, pin 30 giờ.',
+   N'{"type":"Tai nghe chụp tai chống ồn","connection":"Bluetooth 5.3, jack 3.5mm","battery":"Đến 30 giờ","charging":"USB-C, sạc nhanh 3 phút dùng 3 giờ"}', 0),
+  ('phu-kien', 'logitech', N'Chuột Logitech MX Master 3S', 'logitech-mx-master-3s',
+   N'Cuộn siêu nhanh, click yên lặng, dùng được 3 máy.',
+   N'{"type":"Chuột không dây","connection":"Bluetooth, USB Logi Bolt","battery":"Đến 70 ngày","dpi":"8000 DPI"}', 0),
+  ('phu-kien', 'anker', N'Cáp USB-C Anker 240W 1.8m', 'cap-usb-c-anker-240w',
+   N'Bọc dù siêu bền, sạc nhanh cả laptop.',
+   N'{"type":"Cáp sạc","power":"240W","port":"USB-C to USB-C","length":"1.8 m"}', 0),
+  ('phu-kien', 'anker', N'Củ sạc Anker 65W GaN 3 cổng', 'cu-sac-anker-65w-gan',
+   N'Sạc laptop và điện thoại cùng lúc, nhỏ gọn.',
+   N'{"type":"Củ sạc","power":"65W","port":"2 USB-C, 1 USB-A","standard":"PD 3.0, PPS"}', 0)
 ) AS v (categorySlug, brandSlug, name, slug, shortDescription, specs, isFeatured)
 JOIN Categories c ON c.slug = v.categorySlug
 JOIN Brands b ON b.slug = v.brandSlug;
 
--- Placeholder thumbnail generated from the product name
-UPDATE Products SET thumbnailUrl = 'https://placehold.co/600x600?text=' + REPLACE(slug, '-', '+');
+-- Thumbnail = the first of the 3 images of each product
+UPDATE Products SET thumbnailUrl = '/images/products/' + slug + '-1.svg';
 
 -- -----------------------------------------------------------------------------
--- 5. Product images: 3 placeholder images per product (CROSS JOIN = every product x every number)
+-- 5. Product images: 3 images per product (CROSS JOIN = every product x every number)
+--    1 = front, 2 = back, 3 = every color (or front and back together)
 -- -----------------------------------------------------------------------------
 INSERT INTO ProductImages (productId, url, sortOrder)
 SELECT p.id,
-       'https://placehold.co/800x800?text=' + REPLACE(p.slug, '-', '+') + '+' + CAST(n.num AS VARCHAR(2)),
+       '/images/products/' + p.slug + '-' + CAST(n.num AS VARCHAR(2)) + '.svg',
        n.num
 FROM Products p
 CROSS JOIN (VALUES (1), (2), (3)) AS n (num);
@@ -253,9 +319,270 @@ FROM (VALUES
   -- Accessories
   ('airpods-4',                    'AP-AIRPODS4-WHT',  N'Trắng', N'Trắng', NULL, 3490000, 3190000, 60),
   ('cu-sac-samsung-25w',           'SS-TA25W-WHT',     N'Trắng', N'Trắng', NULL,  390000,  290000, 120),
-  ('pin-du-phong-xiaomi-10000mah', 'XM-PB10K-BLK',     N'Đen',   N'Đen',   NULL,  490000,  420000, 80)
+  ('pin-du-phong-xiaomi-10000mah', 'XM-PB10K-BLK',     N'Đen',   N'Đen',   NULL,  490000,  420000, 80),
+
+  -- ===== Variants of the products added later =====
+  ('iphone-air', 'IPAIR-256-SKY', N'256GB - Xanh da trời', N'Xanh da trời', '256GB', 31990000, 30990000, 14),
+  ('iphone-air', 'IPAIR-256-BLK', N'256GB - Đen',          N'Đen',          '256GB', 31990000, 30990000, 11),
+  ('iphone-air', 'IPAIR-512-WHT', N'512GB - Trắng',        N'Trắng',        '512GB', 37990000, NULL,      6),
+  ('samsung-galaxy-z-flip7', 'SS-ZFL7-256-NVY', N'12GB/256GB - Xanh navy', N'Xanh navy', '12GB/256GB', 28990000, 26990000, 12),
+  ('samsung-galaxy-z-flip7', 'SS-ZFL7-512-BLK', N'12GB/512GB - Đen',       N'Đen',       '12GB/512GB', 32990000, NULL,      6),
+  ('samsung-galaxy-s25-fe', 'SS-S25FE-128-BLU', N'8GB/128GB - Xanh dương', N'Xanh dương', '8GB/128GB', 16990000, 14990000, 30),
+  ('samsung-galaxy-s25-fe', 'SS-S25FE-256-WHT', N'8GB/256GB - Trắng',      N'Trắng',      '8GB/256GB', 18490000, 16490000, 20),
+  ('xiaomi-redmi-15c', 'XM-R15C-128-GRN', N'4GB/128GB - Xanh lục', N'Xanh lục', '4GB/128GB', 3490000, 3190000, 70),
+  ('xiaomi-redmi-15c', 'XM-R15C-256-BLK', N'8GB/256GB - Đen',      N'Đen',      '8GB/256GB', 4290000, NULL,    40),
+  ('oppo-a5-pro', 'OP-A5P-256-BRN', N'8GB/256GB - Nâu đá',      N'Nâu đá',     '8GB/256GB', 7990000, 7490000, 35),
+  ('oppo-a5-pro', 'OP-A5P-256-BLU', N'8GB/256GB - Xanh dương',  N'Xanh dương', '8GB/256GB', 7990000, 7490000, 25),
+
+  ('macbook-air-15-m4', 'MBA15-M4-16-256-SLV', N'16GB/256GB - Bạc',          N'Bạc',          '16GB/256GB', 32990000, 31490000, 10),
+  ('macbook-air-15-m4', 'MBA15-M4-16-512-SKY', N'16GB/512GB - Xanh da trời', N'Xanh da trời', '16GB/512GB', 37990000, NULL,      5),
+  ('asus-zenbook-14-oled', 'AS-ZB14-16-512-BLU', N'16GB/512GB - Xanh đậm', N'Xanh đậm', '16GB/512GB', 25990000, 23990000, 12),
+  ('hp-victus-15', 'HP-VIC15-16-512-BLK', N'16GB/512GB - Đen', N'Đen', '16GB/512GB', 21990000, 19990000, 15),
+
+  ('ipad-11-a16-wifi', 'IPD11-A16-128-PNK', N'128GB - Hồng',       N'Hồng',       '128GB', 9990000,  9490000, 25),
+  ('ipad-11-a16-wifi', 'IPD11-A16-128-YLW', N'128GB - Vàng',       N'Vàng',       '128GB', 9990000,  9490000, 18),
+  ('ipad-11-a16-wifi', 'IPD11-A16-256-BLU', N'256GB - Xanh dương', N'Xanh dương', '256GB', 12490000, NULL,    10),
+  ('ipad-pro-11-m5-wifi', 'IPP11-M5-256-SBK', N'256GB - Đen không gian', N'Đen không gian', '256GB', 28990000, NULL, 8),
+  ('ipad-pro-11-m5-wifi', 'IPP11-M5-512-SLV', N'512GB - Bạc',            N'Bạc',            '512GB', 34990000, NULL, 4),
+  ('xiaomi-pad-7', 'XM-PAD7-128-GRY', N'8GB/128GB - Xám',        N'Xám',        '8GB/128GB', 8990000, 8490000, 22),
+  ('xiaomi-pad-7', 'XM-PAD7-256-BLU', N'8GB/256GB - Xanh dương', N'Xanh dương', '8GB/256GB', 9990000, NULL,    12),
+  ('lenovo-idea-tab-pro', 'LN-IDTP-256-GRY', N'8GB/256GB - Xám', N'Xám', '8GB/256GB', 8490000, 7990000, 16),
+
+  ('airpods-pro-3',            'AP-AIRPODSP3-WHT', N'Trắng', N'Trắng', NULL, 6790000, 6490000, 45),
+  ('samsung-galaxy-buds3-fe',  'SS-BUDS3FE-BLK',   N'Đen',   N'Đen',   NULL, 2490000, 1990000, 50),
+  ('samsung-galaxy-buds3-fe',  'SS-BUDS3FE-WHT',   N'Trắng', N'Trắng', NULL, 2490000, 1990000, 35),
+  ('sony-wh-1000xm6',          'SN-WH1000XM6-BLK', N'Đen',   N'Đen',   NULL, 9490000, 8990000, 20),
+  ('sony-wh-1000xm6',          'SN-WH1000XM6-SLV', N'Bạc',   N'Bạc',   NULL, 9490000, 8990000, 12),
+  ('logitech-mx-master-3s',    'LG-MXM3S-GRY',     N'Xám',   N'Xám',   NULL, 2490000, 2190000, 40),
+  ('logitech-mx-master-3s',    'LG-MXM3S-WHT',     N'Trắng', N'Trắng', NULL, 2490000, 2190000, 25),
+  ('cap-usb-c-anker-240w',     'AK-C240W-BLK',     N'Đen',   N'Đen',   NULL,  290000,  250000, 150),
+  ('cu-sac-anker-65w-gan',     'AK-GAN65W-WHT',    N'Trắng', N'Trắng', NULL,  990000,  790000, 90)
 ) AS v (productSlug, sku, name, color, storage, price, salePrice, stock)
 JOIN Products p ON p.slug = v.productSlug;
+
+-- -----------------------------------------------------------------------------
+-- 7. Descriptions ("Đặc điểm nổi bật" on the product page)
+-- Plain text: a blank line starts a new paragraph, "- " lines become bullets.
+-- -----------------------------------------------------------------------------
+UPDATE p SET description = d.description
+FROM Products p
+JOIN (VALUES
+  ('iphone-17-pro-max', N'Phiên bản lớn nhất của dòng iPhone 17 Pro, dành cho người cần màn hình rộng để xem phim, chơi game và chụp ảnh chuyên nghiệp.
+
+- Màn hình 6.9 inch OLED 120Hz, sáng rõ ngoài trời
+- Cụm 3 camera 48MP, zoom quang học 5x
+- Pin lớn nhất từ trước đến nay trên iPhone'),
+  ('iphone-17-pro', N'Sức mạnh của chip A19 Pro gói gọn trong thân máy 6.3 inch vừa tay, khung nhôm nguyên khối tản nhiệt tốt hơn.
+
+- Chip A19 Pro, RAM 12GB, chơi game nặng mượt mà
+- 3 camera 48MP, quay video ProRes
+- Thiết kế nhôm nguyên khối bền và nhẹ'),
+  ('iphone-17', N'Bản tiêu chuẩn năm nay được nâng cấp màn hình 120Hz, cuộn lướt mượt như dòng Pro.
+
+- Màn hình 6.3 inch OLED 120Hz
+- Camera kép 48MP chụp đêm tốt hơn
+- Nhiều màu sắc trẻ trung'),
+  ('iphone-16', N'Lựa chọn iPhone giá tốt với nút Camera Control tiện lợi và chip A18 tiết kiệm pin.
+
+- Nút Camera Control chụp nhanh
+- Chip A18 hỗ trợ Apple Intelligence
+- Đang giảm giá hấp dẫn'),
+  ('samsung-galaxy-s25-ultra', N'Flagship mạnh nhất của Samsung với bút S Pen tích hợp và bộ camera 200MP.
+
+- Bút S Pen ghi chú, ký tên tiện lợi
+- Camera chính 200MP, zoom 100x
+- Galaxy AI dịch cuộc gọi, tóm tắt văn bản'),
+  ('samsung-galaxy-z-fold7', N'Điện thoại gập mỏng nhẹ nhất của Samsung, mở ra là một chiếc máy tính bảng 8 inch.
+
+- Màn hình chính 8 inch, làm việc đa nhiệm 3 ứng dụng
+- Thân máy mỏng nhẹ khi gập
+- Camera 200MP như dòng Ultra'),
+  ('samsung-galaxy-a56-5g', N'Điện thoại tầm trung bền bỉ, được cập nhật hệ điều hành đến 6 năm.
+
+- Màn hình Super AMOLED 120Hz
+- Pin 5000 mAh, sạc nhanh 45W
+- Chống nước IP67'),
+  ('xiaomi-15t-pro', N'Camera hợp tác cùng Leica cho màu ảnh đẹp, sạc nhanh 90W đầy pin trong khoảng 30 phút.
+
+- Camera Leica 50MP, ống kính tele
+- Sạc nhanh 90W
+- Màn hình AMOLED 144Hz'),
+  ('xiaomi-redmi-note-14-pro-5g', N'Camera 200MP và chống nước IP68 trong tầm giá dưới 10 triệu.
+
+- Camera chính 200MP
+- Chống nước, chống bụi IP68
+- Màn hình AMOLED 120Hz'),
+  ('oppo-reno14-5g', N'Chuyên gia chụp chân dung với camera trước 50MP, thiết kế mỏng nhẹ thời trang.
+
+- Camera trước và sau đều 50MP
+- Pin 6000 mAh dùng thoải mái cả ngày
+- Thân máy mỏng, nhiều màu đẹp'),
+  ('vivo-v50-5g', N'Camera ZEISS cho ảnh chân dung sắc nét, pin 6000 mAh bền bỉ.
+
+- Ống kính ZEISS, chụp chân dung xoá phông đẹp
+- Pin 6000 mAh, sạc nhanh 90W
+- Màn hình cong AMOLED 120Hz'),
+  ('macbook-air-13-m4', N'Chiếc MacBook gọn nhẹ nhất, không quạt tản nhiệt nên hoàn toàn yên lặng, pin dùng cả ngày học tập và làm việc.
+
+- Chip Apple M4, RAM 16GB
+- Pin đến 18 giờ
+- Nặng chỉ 1.24 kg'),
+  ('macbook-pro-14-m5', N'Màn hình Liquid Retina XDR và chip M5 dành cho dân dựng phim, thiết kế và lập trình.
+
+- Chip Apple M5, GPU 10 nhân
+- Màn hình XDR độ sáng cao, chuẩn màu
+- Nhiều cổng kết nối: HDMI, thẻ SD, Thunderbolt'),
+  ('asus-vivobook-15', N'Laptop học tập và văn phòng giá tốt, màn hình 15.6 inch rộng rãi.
+
+- Intel Core i5 thế hệ 13, RAM 16GB
+- SSD 512GB khởi động nhanh
+- Bàn phím có phím số'),
+  ('asus-rog-strix-g16', N'Laptop gaming RTX 50 series, màn hình 165Hz cho trải nghiệm chơi game mượt mà.
+
+- NVIDIA GeForce RTX 5060 8GB
+- Màn hình QHD+ 165Hz
+- Tản nhiệt mạnh, đèn RGB'),
+  ('dell-inspiron-15-3530', N'Laptop bền bỉ cho dân văn phòng, bàn phím số tiện nhập liệu.
+
+- Intel Core i5, RAM 16GB, SSD 512GB
+- Màn hình Full HD 120Hz
+- Thiết kế chắc chắn'),
+  ('hp-pavilion-15', N'Thiết kế thanh lịch, loa B&O cho âm thanh hay hơn khi xem phim.
+
+- Intel Core i5, RAM 16GB
+- Loa B&O
+- Vỏ kim loại sang trọng'),
+  ('lenovo-thinkpad-e14-gen-6', N'Dòng ThinkPad doanh nhân nổi tiếng với bàn phím gõ êm và độ bền cao.
+
+- Intel Core Ultra 5, RAM 16GB
+- Bàn phím ThinkPad gõ êm, có TrackPoint
+- Đạt chuẩn độ bền quân đội'),
+  ('lenovo-legion-5', N'Laptop gaming mạnh mẽ với màn hình OLED 2.5K và tản nhiệt hiệu quả.
+
+- AMD Ryzen 7, RAM 32GB, SSD 1TB
+- RTX 5060 8GB
+- Màn hình OLED 2.5K 165Hz'),
+  ('acer-nitro-v-15', N'Laptop gaming nhập môn giá dễ tiếp cận cho học sinh, sinh viên.
+
+- Intel Core i5, RTX 4050 6GB
+- Màn hình 144Hz
+- Dễ nâng cấp RAM và SSD'),
+  ('ipad-air-11-m3-wifi', N'iPad Air với chip M3 mạnh mẽ, hỗ trợ Apple Pencil Pro để ghi chú và vẽ.
+
+- Chip Apple M3
+- Hỗ trợ Apple Pencil Pro, Magic Keyboard
+- Màn hình Liquid Retina 11 inch'),
+  ('samsung-galaxy-tab-s10-fe', N'Máy tính bảng kèm sẵn bút S Pen, phù hợp học tập và ghi chú.
+
+- Tặng kèm bút S Pen
+- Màn hình 10.9 inch 90Hz
+- Pin 8000 mAh'),
+  ('airpods-4', N'Tai nghe không dây của Apple với âm thanh không gian và hộp sạc USB-C.
+
+- Âm thanh không gian cá nhân hoá
+- Pin đến 30 giờ kèm hộp sạc
+- Kết nối nhanh với iPhone'),
+  ('cu-sac-samsung-25w', N'Củ sạc chính hãng Samsung, sạc siêu nhanh cho điện thoại Galaxy.
+
+- Công suất 25W, cổng USB-C
+- Chuẩn Super Fast Charging
+- Nhỏ gọn, an toàn'),
+  ('pin-du-phong-xiaomi-10000mah', N'Pin sạc dự phòng nhỏ gọn, sạc nhanh 2 chiều 22.5W.
+
+- Dung lượng 10000 mAh
+- Sạc nhanh 22.5W
+- 2 cổng USB-A và USB-C'),
+  ('iphone-air', N'iPhone mỏng nhất từ trước đến nay, chỉ 5.6 mm nhưng vẫn mang chip A19 Pro.
+
+- Thân máy mỏng 5.6 mm, khung titan
+- Chip A19 Pro, RAM 12GB
+- Màn hình 6.5 inch 120Hz'),
+  ('samsung-galaxy-z-flip7', N'Điện thoại gập vỏ sò nhỏ gọn, màn hình ngoài 4.1 inch dùng được nhiều ứng dụng.
+
+- Màn hình ngoài 4.1 inch tràn viền
+- Gập lại vừa túi áo
+- Chụp ảnh rảnh tay với chế độ Flex'),
+  ('samsung-galaxy-s25-fe', N'Cấu hình gần như flagship với Galaxy AI, giá dễ chịu hơn.
+
+- Màn hình 6.7 inch 120Hz
+- Galaxy AI đầy đủ tính năng
+- Camera 50MP chống rung'),
+  ('xiaomi-redmi-15c', N'Điện thoại giá rẻ với pin 6000 mAh và màn hình 6.9 inch lớn.
+
+- Pin 6000 mAh dùng 2 ngày
+- Màn hình 6.9 inch 120Hz
+- Camera 50MP'),
+  ('oppo-a5-pro', N'Bền bỉ chuẩn quân đội, chống nước IP69, chịu va đập tốt.
+
+- Chống nước, chống bụi IP69
+- Pin 5800 mAh
+- Đạt chuẩn độ bền quân đội'),
+  ('macbook-air-15-m4', N'MacBook Air màn hình 15 inch rộng rãi cho làm việc đa nhiệm, vẫn mỏng nhẹ.
+
+- Màn hình 15.3 inch Liquid Retina
+- Chip Apple M4, RAM 16GB
+- 6 loa âm thanh sống động'),
+  ('asus-zenbook-14-oled', N'Laptop mỏng nhẹ với màn hình OLED 3K rực rỡ, nặng chỉ 1.2 kg.
+
+- Màn hình 14 inch 3K OLED 120Hz
+- Intel Core Ultra 7, có NPU cho AI
+- Nặng 1.2 kg'),
+  ('hp-victus-15', N'Laptop gaming hiệu năng tốt trong tầm giá, màn hình 144Hz.
+
+- AMD Ryzen 5, RTX 4050 6GB
+- Màn hình Full HD 144Hz
+- Tản nhiệt 2 quạt'),
+  ('ipad-11-a16-wifi', N'iPad phổ thông với chip A16, nhiều màu trẻ trung, phù hợp học tập và giải trí.
+
+- Chip Apple A16
+- Màn hình 11 inch Liquid Retina
+- 4 màu trẻ trung'),
+  ('ipad-pro-11-m5-wifi', N'iPad mạnh nhất với chip M5 và màn hình OLED Tandem siêu sáng.
+
+- Màn hình Ultra Retina XDR OLED
+- Chip Apple M5
+- Mỏng chỉ 5.3 mm'),
+  ('xiaomi-pad-7', N'Máy tính bảng màn hình 3.2K 144Hz cho xem phim, học tập và làm việc.
+
+- Màn hình 11.2 inch 3.2K 144Hz
+- Snapdragon 7+ Gen 3
+- Pin 8850 mAh'),
+  ('lenovo-idea-tab-pro', N'Máy tính bảng màn hình lớn 12.7 inch, kèm bút cảm ứng.
+
+- Màn hình 12.7 inch 3K 144Hz
+- Kèm bút Tab Pen Plus
+- 4 loa JBL'),
+  ('airpods-pro-3', N'Tai nghe chống ồn chủ động mạnh mẽ, đo nhịp tim khi tập luyện.
+
+- Chống ồn chủ động thế hệ mới
+- Đo nhịp tim khi tập thể dục
+- Chống nước IP57'),
+  ('samsung-galaxy-buds3-fe', N'Tai nghe chống ồn ANC giá tốt cho người dùng Galaxy.
+
+- Chống ồn chủ động ANC
+- Pin đến 30 giờ kèm hộp sạc
+- Thiết kế thanh cầm dễ điều khiển'),
+  ('sony-wh-1000xm6', N'Tai nghe chụp tai chống ồn hàng đầu, đeo êm cả ngày.
+
+- Chống ồn hàng đầu
+- Pin 30 giờ, sạc 3 phút dùng 3 giờ
+- Đệm tai mềm, đeo lâu không đau'),
+  ('logitech-mx-master-3s', N'Chuột không dây cao cấp cho dân văn phòng và thiết kế.
+
+- Cuộn siêu nhanh MagSpeed
+- Click yên lặng
+- Kết nối cùng lúc 3 thiết bị'),
+  ('cap-usb-c-anker-240w', N'Cáp sạc bọc dù siêu bền, hỗ trợ sạc nhanh đến 240W cho cả laptop.
+
+- Công suất 240W
+- Bọc dù chống gãy
+- Dài 1.8 m'),
+  ('cu-sac-anker-65w-gan', N'Củ sạc GaN nhỏ gọn, sạc laptop và điện thoại cùng lúc.
+
+- Công suất 65W, công nghệ GaN
+- 2 cổng USB-C, 1 cổng USB-A
+- Nhỏ hơn củ sạc thường')
+) AS d (slug, description) ON d.slug = p.slug;
 
 COMMIT TRANSACTION;
 GO
