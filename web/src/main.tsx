@@ -5,6 +5,7 @@ import { BrowserRouter } from 'react-router'
 import './index.css'
 import App from './App.tsx'
 import AuthProvider from './auth/AuthProvider.tsx'
+import CartProvider from './cart/CartProvider.tsx'
 import { ApiError } from './lib/api.ts'
 
 // Cache + request manager shared by the whole app
@@ -27,10 +28,13 @@ createRoot(document.getElementById('root')!).render(
     <QueryClientProvider client={queryClient}>
       {/* Who is logged in: available to every component through useAuth() */}
       <AuthProvider>
-        {/* Lets every component read and change the URL (<Link>, useParams, useNavigate...) */}
-        <BrowserRouter>
-          <App />
-        </BrowserRouter>
+        {/* The cart: available everywhere through useCart() */}
+        <CartProvider>
+          {/* Lets every component read and change the URL (<Link>, useParams, useNavigate...) */}
+          <BrowserRouter>
+            <App />
+          </BrowserRouter>
+        </CartProvider>
       </AuthProvider>
     </QueryClientProvider>
   </StrictMode>,

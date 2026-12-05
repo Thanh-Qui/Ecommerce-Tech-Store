@@ -2,6 +2,8 @@ import { Route, Routes } from 'react-router'
 import RequireAuth from './auth/RequireAuth.tsx'
 import Layout from './components/Layout.tsx'
 import AccountPage from './pages/AccountPage.tsx'
+import CartPage from './pages/CartPage.tsx'
+import CheckoutPage from './pages/CheckoutPage.tsx'
 import HomePage from './pages/HomePage.tsx'
 import LoginPage from './pages/LoginPage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
@@ -25,6 +27,15 @@ export default function App() {
           element={
             <RequireAuth>
               <AccountPage />
+            </RequireAuth>
+          }
+        />
+        <Route path="gio-hang" element={<CartPage />} />
+        <Route
+          path="thanh-toan"
+          element={
+            <RequireAuth>
+              <CheckoutPage />
             </RequireAuth>
           }
         />

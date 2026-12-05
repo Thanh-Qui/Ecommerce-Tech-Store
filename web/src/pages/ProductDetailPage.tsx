@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
+import { useCart } from '../cart/cart-context.ts'
 import ErrorBox from '../components/ErrorBox.tsx'
 import { ApiError } from '../lib/api.ts'
 import { formatPrice } from '../lib/format.ts'
@@ -63,6 +64,8 @@ function ProductView({ product }: { product: ProductDetail }) {
   )
   const [imageIndex, setImageIndex] = useState(0)
   const [quantity, setQuantity] = useState(1)
+  const { addItem } = useCart()
+  const [addedMessage, setAddedMessage] = useState('')
 
   const selected = variants.find((v) => v.id === selectedId)
   const colors = unique(variants.map((v) => v.color))
@@ -79,7 +82,25 @@ function ProductView({ product }: { product: ProductDetail }) {
     if (match) {
       setSelectedId(match.id)
       setQuantity(1)
+      setAddedMessage('')
     }
+  }
+
+  function handleAddToCart() {
+    if (!selected) return
+    const inCart = addItem(
+      {
+        variantId: selected.id,
+        productSlug: product.slug,
+        productName: product.name,
+        variantName: selected.name,
+        unitPrice: effectivePrice(selected),
+        thumbnailUrl: product.thumbnailUrl,
+        stock: selected.stock,
+      },
+      quantity,
+    )
+    setAddedMessage(`Đã thêm vào giỏ (đang có ${inCart} sản phẩm này)`)
   }
 
   const optionClass = (active: boolean) =>
@@ -205,16 +226,23 @@ function ProductView({ product }: { product: ProductDetail }) {
                 +
               </button>
             </div>
-            {/* Wired to the cart in Part 10 */}
             <button
               type="button"
-              disabled
-              title="Giỏ hàng có ở Phần 10"
-              className="rounded-lg bg-red-600 px-6 py-3 font-semibold text-white disabled:opacity-50"
+              disabled={!selected || selected.stock === 0}
+              onClick={handleAddToCart}
+              className="rounded-lg bg-red-600 px-6 py-3 font-semibold text-white hover:bg-red-700 disabled:opacity-50"
             >
               Thêm vào giỏ
             </button>
           </div>
+          {addedMessage && (
+            <p role="status" className="text-sm text-emerald-700">
+              {addedMessage}.{' '}
+              <Link to="/gio-hang" className="font-medium underline">
+                Xem giỏ hàng
+              </Link>
+            </p>
+          )}
         </div>
       </div>
 

@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/auth-context.ts'
+import { useCart } from '../cart/cart-context.ts'
 import { useCategories } from '../lib/queries.ts'
 
 export default function Header() {
   const { user, logout } = useAuth()
+  const { totalQuantity } = useCart()
   // Cached by TanStack Query: other components asking for categories reuse this result
   const { data: categories = [] } = useCategories()
   const [searchParams] = useSearchParams()
@@ -54,10 +56,17 @@ export default function Header() {
               Đăng nhập
             </Link>
           )}
-          {/* Placeholder: the cart task replaces it */}
-          <span className="opacity-60" title="Có ở task Giỏ hàng">
-            Giỏ hàng (0)
-          </span>
+          <Link to="/gio-hang" className="relative hover:underline">
+            Giỏ hàng
+            {totalQuantity > 0 && (
+              <span
+                aria-label={`${totalQuantity} sản phẩm trong giỏ`}
+                className="ml-1 rounded-full bg-red-600 px-2 py-0.5 text-xs font-bold text-white"
+              >
+                {totalQuantity}
+              </span>
+            )}
+          </Link>
         </div>
       </div>
 
