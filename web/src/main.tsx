@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import './index.css'
 import App from './App.tsx'
+import AuthProvider from './auth/AuthProvider.tsx'
 import { ApiError } from './lib/api.ts'
 
 // Cache + request manager shared by the whole app
@@ -24,10 +25,13 @@ const queryClient = new QueryClient({
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      {/* Lets every component read and change the URL (<Link>, useParams, useNavigate...) */}
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
+      {/* Who is logged in: available to every component through useAuth() */}
+      <AuthProvider>
+        {/* Lets every component read and change the URL (<Link>, useParams, useNavigate...) */}
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </AuthProvider>
     </QueryClientProvider>
   </StrictMode>,
 )

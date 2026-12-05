@@ -70,6 +70,23 @@ export type ProductImage = {
   sortOrder: number
 }
 
+// GET /auth/me (User entity; passwordHash never leaves the server)
+export type User = {
+  id: string
+  email: string
+  fullName: string
+  phone: string | null
+  role: 'customer' | 'admin'
+  isActive: boolean
+  createdAt: string
+}
+
+// POST /auth/login and /auth/register
+export type AuthResponse = {
+  accessToken: string
+  user: User
+}
+
 // GET /products/:slug
 export type ProductDetail = {
   id: number

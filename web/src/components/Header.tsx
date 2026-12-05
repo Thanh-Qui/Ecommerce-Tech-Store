@@ -1,8 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { useAuth } from '../auth/auth-context.ts'
 import { useCategories } from '../lib/queries.ts'
 
 export default function Header() {
+  const { user, logout } = useAuth()
   // Cached by TanStack Query: other components asking for categories reuse this result
   const { data: categories = [] } = useCategories()
   const [searchParams] = useSearchParams()
@@ -38,11 +40,22 @@ export default function Header() {
         </form>
 
         <div className="ml-auto flex items-center gap-4 text-sm font-medium text-slate-900">
-          {/* Placeholders: login and the cart are built in Part 10 */}
-          <span className="opacity-60" title="Có ở Phần 10">
-            Đăng nhập
-          </span>
-          <span className="opacity-60" title="Có ở Phần 10">
+          {user ? (
+            <>
+              <Link to="/tai-khoan" className="hover:underline">
+                Chào, {user.fullName}
+              </Link>
+              <button type="button" onClick={logout} className="hover:underline">
+                Đăng xuất
+              </button>
+            </>
+          ) : (
+            <Link to="/dang-nhap" className="hover:underline">
+              Đăng nhập
+            </Link>
+          )}
+          {/* Placeholder: the cart task replaces it */}
+          <span className="opacity-60" title="Có ở task Giỏ hàng">
             Giỏ hàng (0)
           </span>
         </div>

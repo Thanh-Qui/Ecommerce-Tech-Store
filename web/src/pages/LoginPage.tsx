@@ -1,0 +1,74 @@
+import { useState, type FormEvent } from 'react'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
+import { useAuth } from '../auth/auth-context.ts'
+import FormErrors from '../components/FormErrors.tsx'
+import { ApiError } from '../lib/api.ts'
+import { safeRedirect } from '../lib/redirect.ts'
+
+const INPUT = 'mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-amber-500'
+
+export default function LoginPage() {
+  const { user, login } = useAuth()
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const redirect = safeRedirect(searchParams.get('redirect'))
+
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [errors, setErrors] = useState<string[]>([])
+  const [submitting, setSubmitting] = useState(false)
+
+  // Already logged in (e.g. pressed Back after logging in): nothing to do here
+  if (user) return <Navigate to={redirect} replace />
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setErrors([])
+    setSubmitting(true)
+    try {
+      await login(email, password)
+      navigate(redirect, { replace: true })
+    } catch (error) {
+      setErrors(error instanceof ApiError ? error.messages : ['Có lỗi xảy ra, vui lòng thử lại'])
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <section className="mx-auto max-w-sm rounded-2xl bg-white p-6 shadow-sm">
+      <h1 className="text-xl font-bold">Đăng nhập</h1>
+      {/* noValidate: let the API validate, so we see its messages while learning */}
+      <form onSubmit={handleSubmit} noValidate className="mt-4 space-y-4">
+        <FormErrors messages={errors} />
+        <label className="block text-sm">
+          Email
+          <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} className={INPUT} autoComplete="email" />
+        </label>
+        <label className="block text-sm">
+          Mật khẩu
+          <input
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className={INPUT}
+            autoComplete="current-password"
+          />
+        </label>
+        <button
+          type="submit"
+          disabled={submitting}
+          className="w-full rounded-lg bg-amber-400 py-2 font-semibold hover:bg-amber-500 disabled:opacity-50"
+        >
+          {submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
+        </button>
+      </form>
+      <p className="mt-4 text-center text-sm text-slate-500">
+        Chưa có tài khoản?{' '}
+        <Link to={`/dang-ky?redirect=${encodeURIComponent(redirect)}`} className="text-amber-700 underline">
+          Đăng ký
+        </Link>
+      </p>
+    </section>
+  )
+}

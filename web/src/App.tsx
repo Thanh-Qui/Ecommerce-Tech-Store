@@ -1,9 +1,13 @@
 import { Route, Routes } from 'react-router'
+import RequireAuth from './auth/RequireAuth.tsx'
 import Layout from './components/Layout.tsx'
+import AccountPage from './pages/AccountPage.tsx'
 import HomePage from './pages/HomePage.tsx'
+import LoginPage from './pages/LoginPage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
 import ProductDetailPage from './pages/ProductDetailPage.tsx'
 import ProductListPage from './pages/ProductListPage.tsx'
+import RegisterPage from './pages/RegisterPage.tsx'
 
 // URL -> page. Every route sits inside <Layout>, so all pages share the header and footer.
 export default function App() {
@@ -13,6 +17,17 @@ export default function App() {
         <Route index element={<HomePage />} />
         <Route path="san-pham" element={<ProductListPage />} />
         <Route path="san-pham/:slug" element={<ProductDetailPage />} />
+        <Route path="dang-nhap" element={<LoginPage />} />
+        <Route path="dang-ky" element={<RegisterPage />} />
+        {/* Logged-in users only: others are sent to /dang-nhap?redirect=/tai-khoan */}
+        <Route
+          path="tai-khoan"
+          element={
+            <RequireAuth>
+              <AccountPage />
+            </RequireAuth>
+          }
+        />
         {/* "*" matches any URL not listed above */}
         <Route path="*" element={<NotFoundPage />} />
       </Route>
