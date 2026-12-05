@@ -70,6 +70,23 @@ export type ProductImage = {
   sortOrder: number
 }
 
+// GET /auth/me (User entity; passwordHash never leaves the server)
+export type User = {
+  id: string
+  email: string
+  fullName: string
+  phone: string | null
+  role: 'customer' | 'admin'
+  isActive: boolean
+  createdAt: string
+}
+
+// POST /auth/login and /auth/register
+export type AuthResponse = {
+  accessToken: string
+  user: User
+}
+
 // GET /products/:slug
 export type ProductDetail = {
   id: number
@@ -83,4 +100,103 @@ export type ProductDetail = {
   brand: Brand
   variants: ProductVariant[]
   images: ProductImage[]
+}
+
+// Every paginated list of the API (orders, admin lists): Paginated<T> in server/src/common
+export type Paginated<T> = {
+  items: T[]
+  total: number
+  page: number
+  limit: number
+}
+
+export type OrderStatus = 'pending' | 'confirmed' | 'shipping' | 'completed' | 'cancelled'
+export type PaymentMethod = 'cod' | 'bank_transfer'
+
+// One line of an order: name and price copied at the time of purchase
+export type OrderItem = {
+  id: number
+  variantId: number
+  productName: string
+  variantName: string
+  unitPrice: number
+  quantity: number
+}
+
+export type Order = {
+  id: string
+  code: string // e.g. TS261111DDWLCN, shown to customers
+  status: OrderStatus
+  paymentMethod: PaymentMethod
+  subtotal: number
+  shippingFee: number
+  total: number
+  shippingName: string
+  shippingPhone: string
+  shippingAddress: string
+  note: string | null
+  items: OrderItem[]
+  createdAt: string
+  updatedAt: string
+}
+
+// ---------- Admin ----------
+
+// A variant as the admin sees it: hidden ones (isActive = false) included
+export type AdminVariant = ProductVariant & { isActive: boolean }
+
+// GET /admin/products/:id (images only on the detail, not in the list)
+export type AdminProduct = {
+  id: number
+  categoryId: number
+  brandId: number
+  category: Category
+  brand: Brand
+  name: string
+  slug: string
+  shortDescription: string | null
+  description: string | null
+  specs: Record<string, string> | null
+  thumbnailUrl: string | null
+  isFeatured: boolean
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+  variants: AdminVariant[]
+  images?: ProductImage[]
+}
+
+// Body of POST /admin/products/:id/variants and one element of variants[] when creating
+export type VariantInput = {
+  sku: string
+  name: string
+  color?: string
+  storage?: string
+  price: number
+  salePrice?: number | null
+  stock: number
+  isActive?: boolean
+}
+
+// Product fields (no variants): body of PATCH /admin/products/:id
+export type ProductInput = {
+  categoryId: number
+  brandId: number
+  name: string
+  slug: string
+  shortDescription?: string
+  description?: string
+  specs?: Record<string, string>
+  isFeatured: boolean
+  isActive: boolean
+}
+
+// Body of POST /orders: only ids and quantities, the server looks up prices itself
+export type CreateOrderInput = {
+  items: { variantId: number; quantity: number }[]
+  shippingName: string
+  shippingPhone: string
+  shippingAddress: string
+  note?: string
+  paymentMethod: PaymentMethod
 }

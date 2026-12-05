@@ -1,0 +1,191 @@
+import { useState, type FormEvent } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { useAuth } from '../auth/auth-context.ts'
+import { useCart } from '../cart/cart-context.ts'
+import FormErrors from '../components/FormErrors.tsx'
+import { ApiError } from '../lib/api.ts'
+import { formatPrice } from '../lib/format.ts'
+import { useCreateOrder } from '../lib/orders.ts'
+import { FREE_SHIPPING_FROM, shippingFeeFor } from '../lib/shipping.ts'
+import type { PaymentMethod } from '../lib/types.ts'
+
+const INPUT = 'mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-amber-500'
+
+const PAYMENT_OPTIONS: { value: PaymentMethod; label: string; hint: string }[] = [
+  { value: 'cod', label: 'Thanh toán khi nhận hàng (COD)', hint: 'Trả tiền mặt cho nhân viên giao hàng' },
+  { value: 'bank_transfer', label: 'Chuyển khoản ngân hàng', hint: 'Thông tin tài khoản hiện sau khi đặt hàng' },
+]
+
+// Behind <RequireAuth> in App.tsx: user is always set here
+export default function CheckoutPage() {
+  const { user } = useAuth()
+  const { items, subtotal, clear } = useCart()
+  const createOrder = useCreateOrder()
+  const navigate = useNavigate()
+
+  // Pre-filled from the account, editable (the order may go to someone else)
+  const [form, setForm] = useState({
+    shippingName: user?.fullName ?? '',
+    shippingPhone: user?.phone ?? '',
+    shippingAddress: '',
+    note: '',
+    paymentMethod: 'cod' as PaymentMethod,
+  })
+  const [errors, setErrors] = useState<string[]>([])
+  // 409 = not enough stock: the cart must be fixed before trying again
+  const [stockProblem, setStockProblem] = useState(false)
+  const update = (field: keyof typeof form) => (event: { target: { value: string } }) =>
+    setForm({ ...form, [field]: event.target.value })
+
+  if (items.length === 0) {
+    return (
+      <section className="mx-auto max-w-lg rounded-2xl bg-white p-6 text-center shadow-sm">
+        <h1 className="text-xl font-bold">Giỏ hàng trống</h1>
+        <Link to="/san-pham" className="mt-4 inline-block text-amber-700 underline">
+          Tiếp tục mua sắm
+        </Link>
+      </section>
+    )
+  }
+
+  const shippingFee = shippingFeeFor(subtotal)
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setErrors([])
+    setStockProblem(false)
+    try {
+      const order = await createOrder.mutateAsync({
+        // Only ids and quantities: prices are looked up again by the server
+        items: items.map(({ variantId, quantity }) => ({ variantId, quantity })),
+        shippingName: form.shippingName.trim(),
+        shippingPhone: form.shippingPhone.trim(),
+        shippingAddress: form.shippingAddress.trim(),
+        note: form.note.trim() || undefined,
+        paymentMethod: form.paymentMethod,
+      })
+      navigate(`/dat-hang-thanh-cong/${order.code}`, { replace: true })
+      clear()
+    } catch (error) {
+      if (error instanceof ApiError) {
+        setErrors(error.messages)
+        setStockProblem(error.status === 409)
+      } else {
+        setErrors(['Có lỗi xảy ra, vui lòng thử lại'])
+      }
+    }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} noValidate className="grid gap-6 lg:grid-cols-[1fr_360px]">
+      <section className="space-y-4 rounded-2xl bg-white p-6 shadow-sm">
+        <h1 className="text-xl font-bold">Thông tin giao hàng</h1>
+        <FormErrors messages={errors} />
+        {stockProblem && (
+          <p className="text-sm">
+            Sản phẩm vừa hết hoặc không đủ số lượng.{' '}
+            <Link to="/gio-hang" className="font-medium text-amber-700 underline">
+              Sửa giỏ hàng
+            </Link>
+          </p>
+        )}
+        <label className="block text-sm">
+          Họ tên người nhận
+          <input value={form.shippingName} onChange={update('shippingName')} className={INPUT} autoComplete="name" />
+        </label>
+        <label className="block text-sm">
+          Số điện thoại
+          <input
+            type="tel"
+            value={form.shippingPhone}
+            onChange={update('shippingPhone')}
+            className={INPUT}
+            autoComplete="tel"
+            placeholder="0901234567"
+          />
+        </label>
+        <label className="block text-sm">
+          Địa chỉ nhận hàng
+          <textarea
+            value={form.shippingAddress}
+            onChange={update('shippingAddress')}
+            rows={2}
+            className={INPUT}
+            autoComplete="street-address"
+            placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành"
+          />
+        </label>
+        <label className="block text-sm">
+          Ghi chú (không bắt buộc)
+          <input value={form.note} onChange={update('note')} className={INPUT} placeholder="Giao giờ hành chính..." />
+        </label>
+
+        <fieldset className="space-y-2">
+          <legend className="text-sm font-medium">Phương thức thanh toán</legend>
+          {PAYMENT_OPTIONS.map((option) => (
+            <label
+              key={option.value}
+              className={`flex cursor-pointer gap-3 rounded-lg border p-3 text-sm ${
+                form.paymentMethod === option.value ? 'border-amber-500 bg-amber-50' : 'border-slate-300'
+              }`}
+            >
+              <input
+                type="radio"
+                name="paymentMethod"
+                value={option.value}
+                checked={form.paymentMethod === option.value}
+                onChange={update('paymentMethod')}
+              />
+              <span>
+                <span className="font-medium">{option.label}</span>
+                <span className="block text-slate-500">{option.hint}</span>
+              </span>
+            </label>
+          ))}
+        </fieldset>
+      </section>
+
+      <aside className="h-fit space-y-3 rounded-2xl bg-white p-6 shadow-sm">
+        <h2 className="font-bold">Đơn hàng ({items.length} sản phẩm)</h2>
+        <ul className="divide-y divide-slate-100 text-sm">
+          {items.map((item) => (
+            <li key={item.variantId} className="flex justify-between gap-3 py-2">
+              <span>
+                {item.productName}
+                <span className="block text-slate-500">
+                  {item.variantName} × {item.quantity}
+                </span>
+              </span>
+              <span className="whitespace-nowrap">{formatPrice(item.unitPrice * item.quantity)}</span>
+            </li>
+          ))}
+        </ul>
+        <dl className="space-y-1 border-t border-slate-200 pt-3 text-sm">
+          <div className="flex justify-between">
+            <dt>Tạm tính</dt>
+            <dd>{formatPrice(subtotal)}</dd>
+          </div>
+          <div className="flex justify-between">
+            <dt>Phí giao hàng</dt>
+            <dd>{shippingFee === 0 ? 'Miễn phí' : formatPrice(shippingFee)}</dd>
+          </div>
+          {shippingFee > 0 && (
+            <p className="text-xs text-slate-500">Miễn phí giao hàng cho đơn từ {formatPrice(FREE_SHIPPING_FROM)}</p>
+          )}
+          <div className="flex justify-between pt-2 text-base font-bold">
+            <dt>Tổng cộng</dt>
+            <dd className="text-red-600">{formatPrice(subtotal + shippingFee)}</dd>
+          </div>
+        </dl>
+        <button
+          type="submit"
+          disabled={createOrder.isPending}
+          className="w-full rounded-lg bg-red-600 py-3 font-semibold text-white hover:bg-red-700 disabled:opacity-50"
+        >
+          {createOrder.isPending ? 'Đang đặt hàng...' : 'Đặt hàng'}
+        </button>
+        <p className="text-xs text-slate-500">Giá và tồn kho được kiểm tra lại khi đặt hàng.</p>
+      </aside>
+    </form>
+  )
+}

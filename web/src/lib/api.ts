@@ -3,8 +3,15 @@
 // in Docker nginx does the same (nginx.conf). So the browser only ever sees /api/v1.
 const BASE_URL = '/api/v1'
 
-// Login token storage key (Part 10 writes it after login)
+// Login token storage key (written by AuthProvider after login)
 export const TOKEN_KEY = 'techstore_token'
+
+// Called when the API rejects our token (expired, account locked...).
+// AuthProvider registers a handler that logs the user out of the UI.
+let onUnauthorized: () => void = () => {}
+export function setUnauthorizedHandler(handler: () => void) {
+  onUnauthorized = handler
+}
 
 // Body NestJS sends for every error: { message, error, statusCode }.
 // "message" is a string, or an array of strings for validation errors (400).
@@ -65,7 +72,10 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
   }
 
   const headers: Record<string, string> = { Accept: 'application/json' }
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  // FormData (file upload) is sent as multipart/form-data: the browser writes that
+  // Content-Type itself, with the boundary between parts. Everything else is JSON.
+  const isForm = body instanceof FormData
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
   // Sent automatically once a token exists (Part 10 stores it after login)
   const token = localStorage.getItem(TOKEN_KEY)
   if (token) headers.Authorization = `Bearer ${token}`
@@ -75,7 +85,7 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
     res = await fetch(url, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     })
   } catch {
     // fetch() only throws when there is no answer at all (server down, no network)
@@ -84,6 +94,13 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
 
   // 204 No Content (e.g. DELETE): nothing to parse
   if (res.status === 204) return undefined as T
+
+  // We sent a token and the API says 401: the token is no longer valid.
+  // Forget it, so the user is shown as logged out instead of seeing errors everywhere.
+  if (res.status === 401 && token) {
+    localStorage.removeItem(TOKEN_KEY)
+    onUnauthorized()
+  }
 
   const data: unknown = await res.json().catch(() => null)
   // fetch() does NOT throw on 4xx/5xx, so we check ourselves

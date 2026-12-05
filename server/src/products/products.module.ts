@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AdminImagesController } from './admin-images.controller.js';
+import { AdminImagesService } from './admin-images.service.js';
 import { AdminProductsController } from './admin-products.controller.js';
 import { AdminProductsService } from './admin-products.service.js';
 import { AdminVariantsController } from './admin-variants.controller.js';
@@ -16,7 +18,8 @@ import { ProductsService } from './products.service.js';
     ProductsController,
     AdminProductsController,
     AdminVariantsController,
+    AdminImagesController,
   ],
-  providers: [ProductsService, AdminProductsService],
+  providers: [ProductsService, AdminProductsService, AdminImagesService],
 })
 export class ProductsModule {}

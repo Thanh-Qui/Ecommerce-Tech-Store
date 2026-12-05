@@ -1,0 +1,87 @@
+import { useState, type ChangeEvent } from 'react'
+import { ApiError } from '../lib/api.ts'
+import type { AdminProduct } from '../lib/types.ts'
+import { useDeleteImage, useUpdateProduct, useUploadImage } from './admin-products.ts'
+
+// Upload, delete and pick the thumbnail (the picture shown on product cards)
+export default function ProductImages({ product }: { product: AdminProduct }) {
+  const upload = useUploadImage(product.id)
+  const deleteImage = useDeleteImage(product.id)
+  const updateProduct = useUpdateProduct(product.id)
+  const [error, setError] = useState('')
+
+  // Turn any failed request into a message under the title
+  async function run(action: () => Promise<unknown>) {
+    setError('')
+    try {
+      await action()
+    } catch (e) {
+      setError(e instanceof ApiError ? e.message : 'Có lỗi xảy ra')
+    }
+  }
+
+  function handleFile(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = '' // so choosing the same file again still triggers onChange
+    if (file) run(() => upload.mutateAsync(file))
+  }
+
+  const images = product.images ?? []
+
+  return (
+    <section className="space-y-3 rounded-xl bg-white p-4 shadow-sm">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-semibold">Ảnh sản phẩm ({images.length})</h2>
+        <label className="cursor-pointer rounded-lg bg-amber-400 px-3 py-1.5 text-sm font-medium hover:bg-amber-500">
+          {upload.isPending ? 'Đang tải lên...' : '+ Tải ảnh lên'}
+          <input
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={handleFile}
+            disabled={upload.isPending}
+            className="hidden"
+          />
+        </label>
+      </div>
+      <p className="text-xs text-slate-500">JPG, PNG hoặc WebP, tối đa 2MB.</p>
+      {error && (
+        <p role="alert" className="rounded-lg bg-red-50 p-2 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+
+      <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {images.map((image) => {
+          const isThumbnail = image.url === product.thumbnailUrl
+          return (
+            <li key={image.id} className="space-y-1 text-xs">
+              <img
+                src={image.url}
+                alt=""
+                className={`aspect-square w-full rounded-lg bg-slate-100 object-cover ${isThumbnail ? 'ring-2 ring-amber-500' : ''}`}
+              />
+              {isThumbnail ? (
+                <p className="font-medium text-amber-700">Ảnh đại diện</p>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => run(() => updateProduct.mutateAsync({ thumbnailUrl: image.url }))}
+                  className="text-amber-700 underline"
+                >
+                  Đặt làm ảnh đại diện
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => window.confirm('Xoá ảnh này?') && run(() => deleteImage.mutateAsync(image.id))}
+                className="ml-3 text-red-600 underline"
+              >
+                Xoá
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
+  )
+}

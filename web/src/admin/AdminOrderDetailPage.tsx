@@ -1,0 +1,130 @@
+import { Link, useParams } from 'react-router'
+import ErrorBox from '../components/ErrorBox.tsx'
+import OrderStatusBadge from '../components/OrderStatusBadge.tsx'
+import { ApiError } from '../lib/api.ts'
+import { formatPrice } from '../lib/format.ts'
+import { ACTION_LABELS, formatDateTime, NEXT_STATUSES, PAYMENT_LABELS } from '../lib/order-status.ts'
+import type { OrderStatus } from '../lib/types.ts'
+import NotFoundPage from '../pages/NotFoundPage.tsx'
+import { useAdminOrder, useChangeOrderStatus } from './admin-orders.ts'
+
+// /admin/don-hang/:code
+export default function AdminOrderDetailPage() {
+  const { code = '' } = useParams()
+  const { data: order, isPending, isError, error, refetch } = useAdminOrder(code)
+  const changeStatus = useChangeOrderStatus(code)
+
+  if (isPending) return <div className="h-96 animate-pulse rounded-xl bg-slate-200" />
+  if (isError) {
+    if (error instanceof ApiError && error.status === 404) return <NotFoundPage />
+    return <ErrorBox error={error} onRetry={() => refetch()} />
+  }
+
+  function moveTo(next: OrderStatus) {
+    if (next === 'cancelled' && !window.confirm(`Huỷ đơn ${code}? Tồn kho sẽ được trả lại.`)) return
+    changeStatus.mutate(next)
+  }
+
+  const nextStatuses = NEXT_STATUSES[order.status]
+
+  return (
+    <section className="space-y-4">
+      <Link to="/admin/don-hang" className="text-sm text-amber-700 hover:underline">
+        ‹ Danh sách đơn hàng
+      </Link>
+
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-4 shadow-sm">
+        <div>
+          <h1 className="text-xl font-bold">
+            Đơn <span className="font-mono">{order.code}</span>
+          </h1>
+          <p className="text-sm text-slate-500">
+            Đặt lúc {formatDateTime(order.createdAt)} · cập nhật {formatDateTime(order.updatedAt)}
+          </p>
+        </div>
+        <OrderStatusBadge status={order.status} />
+      </div>
+
+      {/* Only the moves the server allows from the current status */}
+      <div className="flex flex-wrap items-center gap-2">
+        {nextStatuses.map((next) => (
+          <button
+            key={next}
+            type="button"
+            onClick={() => moveTo(next)}
+            disabled={changeStatus.isPending}
+            className={`rounded-lg px-4 py-2 text-sm font-medium disabled:opacity-50 ${
+              next === 'cancelled'
+                ? 'border border-red-300 text-red-600 hover:bg-red-50'
+                : 'bg-amber-400 hover:bg-amber-500'
+            }`}
+          >
+            {ACTION_LABELS[next]}
+          </button>
+        ))}
+        {nextStatuses.length === 0 && <p className="text-sm text-slate-500">Đơn đã kết thúc, không đổi trạng thái được nữa.</p>}
+      </div>
+      {changeStatus.isError && <ErrorBox error={changeStatus.error} />}
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div className="rounded-xl bg-white p-4 text-sm shadow-sm">
+          <h2 className="mb-2 font-semibold">Khách đặt</h2>
+          <p>{order.user.fullName}</p>
+          <p className="text-slate-500">{order.user.email}</p>
+          {order.user.phone && <p className="text-slate-500">{order.user.phone}</p>}
+        </div>
+        <div className="rounded-xl bg-white p-4 text-sm shadow-sm">
+          <h2 className="mb-2 font-semibold">Giao hàng</h2>
+          <p>
+            {order.shippingName} - {order.shippingPhone}
+          </p>
+          <p className="text-slate-500">{order.shippingAddress}</p>
+          <p className="mt-2">{PAYMENT_LABELS[order.paymentMethod]}</p>
+          {order.note && <p className="mt-1 italic text-slate-500">Ghi chú: {order.note}</p>}
+        </div>
+      </div>
+
+      <div className="rounded-xl bg-white p-4 shadow-sm">
+        <table className="w-full text-sm">
+          <thead className="text-left text-slate-500">
+            <tr>
+              <th className="py-2">Sản phẩm</th>
+              <th className="py-2 text-right">Đơn giá</th>
+              <th className="py-2 text-right">SL</th>
+              <th className="py-2 text-right">Thành tiền</th>
+            </tr>
+          </thead>
+          <tbody>
+            {order.items.map((item) => (
+              <tr key={item.id} className="border-t border-slate-100">
+                <td className="py-2">
+                  {item.productName}
+                  <span className="block text-xs text-slate-500">{item.variantName}</span>
+                </td>
+                <td className="py-2 text-right">{formatPrice(item.unitPrice)}</td>
+                <td className="py-2 text-right">{item.quantity}</td>
+                <td className="py-2 text-right">{formatPrice(item.unitPrice * item.quantity)}</td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot className="text-right">
+            <tr className="border-t border-slate-200">
+              <td colSpan={3} className="pt-2">
+                Tạm tính
+              </td>
+              <td className="pt-2">{formatPrice(order.subtotal)}</td>
+            </tr>
+            <tr>
+              <td colSpan={3}>Phí giao hàng</td>
+              <td>{formatPrice(order.shippingFee)}</td>
+            </tr>
+            <tr className="font-bold">
+              <td colSpan={3}>Tổng cộng</td>
+              <td className="text-red-600">{formatPrice(order.total)}</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+  )
+}

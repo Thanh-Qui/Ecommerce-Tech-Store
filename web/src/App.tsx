@@ -1,60 +1,111 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense } from 'react'
+import { Route, Routes } from 'react-router'
+import AdminLayout from './admin/AdminLayout.tsx'
+import AdminOrderDetailPage from './admin/AdminOrderDetailPage.tsx'
+import AdminOrderListPage from './admin/AdminOrderListPage.tsx'
+import AdminProductCreatePage from './admin/AdminProductCreatePage.tsx'
+import AdminProductEditPage from './admin/AdminProductEditPage.tsx'
+import AdminProductListPage from './admin/AdminProductListPage.tsx'
+import RequireAdmin from './auth/RequireAdmin.tsx'
+import RequireAuth from './auth/RequireAuth.tsx'
+import Layout from './components/Layout.tsx'
+import AccountPage from './pages/AccountPage.tsx'
+import CartPage from './pages/CartPage.tsx'
+import CheckoutPage from './pages/CheckoutPage.tsx'
+import HomePage from './pages/HomePage.tsx'
+import LoginPage from './pages/LoginPage.tsx'
+import NotFoundPage from './pages/NotFoundPage.tsx'
+import OrderDetailPage from './pages/OrderDetailPage.tsx'
+import OrderHistoryPage from './pages/OrderHistoryPage.tsx'
+import OrderSuccessPage from './pages/OrderSuccessPage.tsx'
+import ProductDetailPage from './pages/ProductDetailPage.tsx'
+import ProductListPage from './pages/ProductListPage.tsx'
+import RegisterPage from './pages/RegisterPage.tsx'
 
-// Shapes of the responses from the API
-type ApiInfo = { name: string; version: string; time: string }
-type Health = { status: 'ok' | 'error'; database: 'up' | 'down' }
+// The dashboard pulls in the chart library (recharts, large). lazy(): its code is a separate
+// file, downloaded only when an admin opens /admin, never by shoppers.
+const AdminDashboardPage = lazy(() => import('./admin/AdminDashboardPage.tsx'))
 
-async function getJson<T>(url: string): Promise<T> {
-  const res = await fetch(url)
-  // fetch() does not throw on 4xx/5xx, so check the status ourselves
-  if (!res.ok) throw new Error(`HTTP ${res.status}`)
-  return res.json() as Promise<T>
-}
-
-function App() {
-  const [info, setInfo] = useState<ApiInfo | null>(null)
-  const [dbUp, setDbUp] = useState<boolean | null>(null)
-  const [error, setError] = useState<string | null>(null)
-
-  // An effect with an empty dependency array runs once, after the first render
-  useEffect(() => {
-    getJson<ApiInfo>('/api/v1')
-      .then(setInfo)
-      .catch((err: Error) => setError(err.message))
-
-    getJson<Health>('/api/v1/health')
-      .then((health) => setDbUp(health.database === 'up'))
-      .catch(() => setDbUp(false))
-  }, [])
-
+// URL -> page. Every route sits inside <Layout>, so all pages share the header and footer.
+export default function App() {
   return (
-    <main className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-      <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow">
-        <h1 className="text-2xl font-bold text-slate-800">TechStore</h1>
-        <p className="mt-1 text-slate-500">Điện thoại, laptop chính hãng</p>
+    <Routes>
+      <Route element={<Layout />}>
+        <Route index element={<HomePage />} />
+        <Route path="san-pham" element={<ProductListPage />} />
+        <Route path="san-pham/:slug" element={<ProductDetailPage />} />
+        <Route path="dang-nhap" element={<LoginPage />} />
+        <Route path="dang-ky" element={<RegisterPage />} />
+        {/* Logged-in users only: others are sent to /dang-nhap?redirect=/tai-khoan */}
+        <Route
+          path="tai-khoan"
+          element={
+            <RequireAuth>
+              <AccountPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="tai-khoan/don-hang"
+          element={
+            <RequireAuth>
+              <OrderHistoryPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="tai-khoan/don-hang/:code"
+          element={
+            <RequireAuth>
+              <OrderDetailPage />
+            </RequireAuth>
+          }
+        />
+        <Route path="gio-hang" element={<CartPage />} />
+        <Route
+          path="thanh-toan"
+          element={
+            <RequireAuth>
+              <CheckoutPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="dat-hang-thanh-cong/:code"
+          element={
+            <RequireAuth>
+              <OrderSuccessPage />
+            </RequireAuth>
+          }
+        />
+        {/* "*" matches any URL not listed above */}
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
 
-        <ul className="mt-6 space-y-2 rounded-lg border p-4 text-sm">
-          <li>
-            API:{' '}
-            {error && <span className="text-red-600">không gọi được ({error})</span>}
-            {!error && !info && <span className="text-slate-500">đang kết nối...</span>}
-            {info && (
-              <span className="text-emerald-700">
-                {info.name} v{info.version}, giờ server{' '}
-                {new Date(info.time).toLocaleString('vi-VN')}
-              </span>
-            )}
-          </li>
-          <li>
-            SQL Server:{' '}
-            {dbUp === null && <span className="text-slate-500">đang kiểm tra...</span>}
-            {dbUp === true && <span className="text-emerald-700">đã kết nối</span>}
-            {dbUp === false && <span className="text-red-600">không kết nối được</span>}
-          </li>
-        </ul>
-      </div>
-    </main>
+      {/* Admin area: its own layout (no shop header), admins only */}
+      <Route
+        path="admin"
+        element={
+          <RequireAdmin>
+            <AdminLayout />
+          </RequireAdmin>
+        }
+      >
+        <Route
+          index
+          element={
+            // Shown while the dashboard file downloads
+            <Suspense fallback={<p className="text-slate-500">Đang tải...</p>}>
+              <AdminDashboardPage />
+            </Suspense>
+          }
+        />
+        <Route path="san-pham" element={<AdminProductListPage />} />
+        <Route path="san-pham/moi" element={<AdminProductCreatePage />} />
+        <Route path="san-pham/:id" element={<AdminProductEditPage />} />
+        <Route path="don-hang" element={<AdminOrderListPage />} />
+        <Route path="don-hang/:code" element={<AdminOrderDetailPage />} />
+      </Route>
+    </Routes>
   )
 }
-
-export default App
