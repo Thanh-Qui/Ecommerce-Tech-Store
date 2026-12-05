@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { useAuth } from '../auth/auth-context.ts'
 
 // Protected page: App.tsx wraps it in <RequireAuth>, so user is never null here
@@ -24,6 +25,12 @@ export default function AccountPage() {
           </div>
         ))}
       </dl>
+      <Link
+        to="/tai-khoan/don-hang"
+        className="mt-6 block rounded-lg bg-amber-400 px-4 py-2 text-center font-medium hover:bg-amber-500"
+      >
+        Đơn hàng của tôi
+      </Link>
       <button type="button" onClick={logout} className="mt-6 text-sm text-red-600 underline">
         Đăng xuất
       </button>

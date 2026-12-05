@@ -7,6 +7,8 @@ import CheckoutPage from './pages/CheckoutPage.tsx'
 import HomePage from './pages/HomePage.tsx'
 import LoginPage from './pages/LoginPage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
+import OrderDetailPage from './pages/OrderDetailPage.tsx'
+import OrderHistoryPage from './pages/OrderHistoryPage.tsx'
 import OrderSuccessPage from './pages/OrderSuccessPage.tsx'
 import ProductDetailPage from './pages/ProductDetailPage.tsx'
 import ProductListPage from './pages/ProductListPage.tsx'
@@ -28,6 +30,22 @@ export default function App() {
           element={
             <RequireAuth>
               <AccountPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="tai-khoan/don-hang"
+          element={
+            <RequireAuth>
+              <OrderHistoryPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="tai-khoan/don-hang/:code"
+          element={
+            <RequireAuth>
+              <OrderDetailPage />
             </RequireAuth>
           }
         />

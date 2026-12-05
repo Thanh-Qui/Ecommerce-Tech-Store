@@ -37,6 +37,9 @@ export default function OrderSuccessPage() {
       )}
 
       <div className="mt-6 flex justify-center gap-4 text-sm">
+        <Link to={`/tai-khoan/don-hang/${order.code}`} className="rounded-lg border border-slate-300 px-4 py-2">
+          Xem đơn hàng
+        </Link>
         <Link to="/san-pham" className="rounded-lg bg-amber-400 px-4 py-2 font-medium">
           Tiếp tục mua sắm
         </Link>

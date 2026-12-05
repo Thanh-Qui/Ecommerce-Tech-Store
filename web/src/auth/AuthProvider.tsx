@@ -1,8 +1,17 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useEffect, useState, type ReactNode } from 'react'
 import { api, setUnauthorizedHandler, TOKEN_KEY } from '../lib/api.ts'
 import type { AuthResponse, User } from '../lib/types.ts'
 import { AuthContext, type AuthState, type RegisterInput } from './auth-context.ts'
+
+// First part of the queryKey of every cached query that holds personal data
+const PRIVATE_QUERY_KEYS = ['me', 'orders', 'order']
+
+// Forget everything that belongs to the logged-in user, so the next person
+// on this browser never sees the previous user's orders from the cache
+function forgetUserData(queryClient: QueryClient) {
+  for (const key of PRIVATE_QUERY_KEYS) queryClient.removeQueries({ queryKey: [key] })
+}
 
 export default function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient()
@@ -21,14 +30,14 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   function clearSession() {
     localStorage.removeItem(TOKEN_KEY)
     setToken(null)
-    queryClient.removeQueries({ queryKey: ['me'] })
+    forgetUserData(queryClient)
   }
 
   // lib/api.ts calls this when the API answers 401 to a request that carried our token
   useEffect(() => {
     setUnauthorizedHandler(() => {
       setToken(null)
-      queryClient.removeQueries({ queryKey: ['me'] })
+      forgetUserData(queryClient)
     })
   }, [queryClient])
 
