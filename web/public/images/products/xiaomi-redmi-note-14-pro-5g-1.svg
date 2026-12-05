@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800"><ellipse cx="400" cy="730" rx="170" ry="15.299999999999999" fill="#0f172a" opacity=".13"/>
+      <rect x="255" y="80" width="290" height="620" rx="52" fill="#27282b" stroke="#1e1f22" stroke-width="2"/>
+      
+    <defs>
+      <linearGradient id="wp0" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#f368e0"/><stop offset="1" stop-color="#ff9f43"/></linearGradient>
+      <clipPath id="wp0c"><rect x="267" y="92" width="266" height="596" rx="42"/></clipPath>
+    </defs>
+    <g clip-path="url(#wp0c)">
+      <rect x="267" y="92" width="266" height="596" fill="url(#wp0)"/>
+      <circle cx="479.8" cy="241" r="119.7" fill="#fff" opacity=".12"/>
+      <circle cx="306.9" cy="598.5999999999999" r="93.1" fill="#000" opacity=".10"/>
+    </g>
+      <rect x="355" y="110" width="90" height="26" rx="13" fill="#000"/>
+      
+    <text x="400" y="250" text-anchor="middle" font-family="Inter, Segoe UI, Roboto, Arial, sans-serif" font-size="64" font-weight="300" fill="#fff">09:41</text>
+    <text x="400" y="284" text-anchor="middle" font-family="Inter, Segoe UI, Roboto, Arial, sans-serif" font-size="18" fill="#fff" opacity=".85">Thứ Năm, 5 tháng 12</text>
+      <rect x="292" y="590" width="46" height="46" rx="12.88" fill="#fff" opacity="0.18"/><rect x="354" y="590" width="46" height="46" rx="12.88" fill="#fff" opacity="0.26"/><rect x="416" y="590" width="46" height="46" rx="12.88" fill="#fff" opacity="0.33999999999999997"/><rect x="478" y="590" width="46" height="46" rx="12.88" fill="#fff" opacity="0.18"/></svg>

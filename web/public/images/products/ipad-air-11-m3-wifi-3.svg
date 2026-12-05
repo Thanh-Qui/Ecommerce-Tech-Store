@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800"><g transform="translate(-48 152) scale(0.62)"><ellipse cx="400" cy="720" rx="200" ry="18" fill="#0f172a" opacity=".13"/>
+    <defs><linearGradient id="bd2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6b93cf"/><stop offset=".55" stop-color="#4a7bc4"/>
+      <stop offset="1" stop-color="#416cac"/></linearGradient></defs>
+    <rect x="205" y="100" width="390" height="590" rx="42" fill="url(#bd2)" stroke="#385c93" stroke-width="2"/>
+  <circle cx="262" cy="160" r="22" fill="#16161a"/>
+  <circle cx="262" cy="160" r="14.520000000000001" fill="#24344a"/>
+  <circle cx="262" cy="160" r="7.04" fill="#0b0f16"/>
+  <circle cx="256.5" cy="154.5" r="3.08" fill="#fff" opacity=".55"/></g><g transform="translate(352 152) scale(0.62)"><ellipse cx="400" cy="720" rx="200" ry="18" fill="#0f172a" opacity=".13"/>
+    <defs><linearGradient id="bd3" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#a387cf"/><stop offset=".55" stop-color="#8f6dc4"/>
+      <stop offset="1" stop-color="#7e60ac"/></linearGradient></defs>
+    <rect x="205" y="100" width="390" height="590" rx="42" fill="url(#bd3)" stroke="#6b5293" stroke-width="2"/>
+  <circle cx="262" cy="160" r="22" fill="#16161a"/>
+  <circle cx="262" cy="160" r="14.520000000000001" fill="#24344a"/>
+  <circle cx="262" cy="160" r="7.04" fill="#0b0f16"/>
+  <circle cx="256.5" cy="154.5" r="3.08" fill="#fff" opacity=".55"/></g></svg>
