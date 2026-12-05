@@ -4,19 +4,35 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { DataSource, type EntityManager } from 'typeorm';
+import {
+  DataSource,
+  Like,
+  type EntityManager,
+  type FindOptionsWhere,
+} from 'typeorm';
 import type {
   Paginated,
   PaginationQueryDto,
 } from '../common/dto/pagination-query.dto.js';
 import { ProductVariant } from '../products/entities/product-variant.entity.js';
+import type { ListAdminOrdersQueryDto } from './dto/admin-orders.dto.js';
 import type { CreateOrderDto } from './dto/create-order.dto.js';
-import { Order } from './entities/order.entity.js';
+import { Order, type OrderStatus } from './entities/order.entity.js';
 import { generateOrderCode } from './order-code.js';
 
 // Shipping rule of the shop: free from 2,000,000 VND, otherwise a flat fee
 export const FREE_SHIPPING_FROM = 2_000_000;
 export const SHIPPING_FEE = 30_000;
+
+// The order life cycle: which status may follow which.
+// completed and cancelled are final: nothing can follow them.
+export const NEXT_STATUSES: Record<OrderStatus, OrderStatus[]> = {
+  pending: ['confirmed', 'cancelled'],
+  confirmed: ['shipping', 'cancelled'],
+  shipping: ['completed'],
+  completed: [],
+  cancelled: [],
+};
 
 @Injectable()
 export class OrdersService {
@@ -143,6 +159,70 @@ export class OrdersService {
       // UPDATE Orders SET status = 'cancelled', updatedAt = ... WHERE id = @0
       await manager.update(Order, { id: order.id }, { status: 'cancelled' });
       order.status = 'cancelled';
+      return order;
+    });
+  }
+
+  // ---------- Admin ----------
+
+  // All orders, newest first, filtered by status and/or a search text
+  async findAllForAdmin(
+    query: ListAdminOrdersQueryDto,
+  ): Promise<Paginated<Order>> {
+    const { page, limit, status, q } = query;
+    const base: FindOptionsWhere<Order> = status ? { status } : {};
+    // Array = OR: code LIKE ... OR shippingPhone LIKE ... OR shippingName LIKE ...
+    const where = q
+      ? [
+          { ...base, code: Like(`%${q}%`) },
+          { ...base, shippingPhone: Like(`%${q}%`) },
+          { ...base, shippingName: Like(`%${q}%`) },
+        ]
+      : base;
+
+    const [items, total] = await this.dataSource
+      .getRepository(Order)
+      .findAndCount({
+        where,
+        relations: { user: true, items: true }, // user: who placed it (passwordHash excluded)
+        order: { createdAt: 'DESC' },
+        skip: (page - 1) * limit,
+        take: limit,
+      });
+    return { items, total, page, limit };
+  }
+
+  async findByCodeForAdmin(code: string): Promise<Order> {
+    const order = await this.dataSource.getRepository(Order).findOne({
+      where: { code },
+      relations: { user: true, items: true },
+    });
+    if (!order) throw new NotFoundException(`Không tìm thấy đơn hàng ${code}`);
+    return order;
+  }
+
+  // Move an order to its next status. Cancelling gives the stock back.
+  changeStatus(code: string, next: OrderStatus): Promise<Order> {
+    return this.dataSource.transaction(async (manager) => {
+      const order = await manager
+        .getRepository(Order)
+        .createQueryBuilder('o')
+        .setLock('pessimistic_write')
+        .leftJoinAndSelect('o.items', 'i')
+        .where('o.code = :code', { code })
+        .getOne();
+      if (!order)
+        throw new NotFoundException(`Không tìm thấy đơn hàng ${code}`);
+
+      if (!NEXT_STATUSES[order.status].includes(next)) {
+        throw new ConflictException(
+          `Không thể chuyển đơn từ "${order.status}" sang "${next}"`,
+        );
+      }
+
+      if (next === 'cancelled') await this.restoreStock(manager, order);
+      await manager.update(Order, { id: order.id }, { status: next });
+      order.status = next;
       return order;
     });
   }
