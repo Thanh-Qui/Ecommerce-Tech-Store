@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router'
-import { useCart } from '../cart/cart-context.ts'
+import { maxQuantity, useCart } from '../cart/cart-context.ts'
 import { formatPrice } from '../lib/format.ts'
 
 export default function CartPage() {
@@ -54,7 +54,7 @@ export default function CartPage() {
                       type="button"
                       aria-label={`Tăng ${item.productName}`}
                       className="px-3 py-1 disabled:opacity-40"
-                      disabled={item.quantity >= item.stock}
+                      disabled={item.quantity >= maxQuantity(item.stock)}
                       onClick={() => updateQuantity(item.variantId, item.quantity + 1)}
                     >
                       +

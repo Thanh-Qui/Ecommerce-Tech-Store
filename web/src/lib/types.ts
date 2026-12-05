@@ -101,3 +101,51 @@ export type ProductDetail = {
   variants: ProductVariant[]
   images: ProductImage[]
 }
+
+// Every paginated list of the API (orders, admin lists): Paginated<T> in server/src/common
+export type Paginated<T> = {
+  items: T[]
+  total: number
+  page: number
+  limit: number
+}
+
+export type OrderStatus = 'pending' | 'confirmed' | 'shipping' | 'completed' | 'cancelled'
+export type PaymentMethod = 'cod' | 'bank_transfer'
+
+// One line of an order: name and price copied at the time of purchase
+export type OrderItem = {
+  id: number
+  variantId: number
+  productName: string
+  variantName: string
+  unitPrice: number
+  quantity: number
+}
+
+export type Order = {
+  id: string
+  code: string // e.g. TS261111DDWLCN, shown to customers
+  status: OrderStatus
+  paymentMethod: PaymentMethod
+  subtotal: number
+  shippingFee: number
+  total: number
+  shippingName: string
+  shippingPhone: string
+  shippingAddress: string
+  note: string | null
+  items: OrderItem[]
+  createdAt: string
+  updatedAt: string
+}
+
+// Body of POST /orders: only ids and quantities, the server looks up prices itself
+export type CreateOrderInput = {
+  items: { variantId: number; quantity: number }[]
+  shippingName: string
+  shippingPhone: string
+  shippingAddress: string
+  note?: string
+  paymentMethod: PaymentMethod
+}

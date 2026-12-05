@@ -7,6 +7,7 @@ import CheckoutPage from './pages/CheckoutPage.tsx'
 import HomePage from './pages/HomePage.tsx'
 import LoginPage from './pages/LoginPage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
+import OrderSuccessPage from './pages/OrderSuccessPage.tsx'
 import ProductDetailPage from './pages/ProductDetailPage.tsx'
 import ProductListPage from './pages/ProductListPage.tsx'
 import RegisterPage from './pages/RegisterPage.tsx'
@@ -36,6 +37,14 @@ export default function App() {
           element={
             <RequireAuth>
               <CheckoutPage />
+            </RequireAuth>
+          }
+        />
+        <Route
+          path="dat-hang-thanh-cong/:code"
+          element={
+            <RequireAuth>
+              <OrderSuccessPage />
             </RequireAuth>
           }
         />

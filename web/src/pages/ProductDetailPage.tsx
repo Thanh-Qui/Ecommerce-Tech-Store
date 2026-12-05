@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { useCart } from '../cart/cart-context.ts'
+import { maxQuantity, useCart } from '../cart/cart-context.ts'
 import ErrorBox from '../components/ErrorBox.tsx'
 import { ApiError } from '../lib/api.ts'
 import { formatPrice } from '../lib/format.ts'
@@ -220,7 +220,7 @@ function ProductView({ product }: { product: ProductDetail }) {
                 type="button"
                 aria-label="Tăng số lượng"
                 className="px-3 py-2 disabled:opacity-40"
-                disabled={!selected || quantity >= selected.stock}
+                disabled={!selected || quantity >= maxQuantity(selected.stock)}
                 onClick={() => setQuantity(quantity + 1)}
               >
                 +

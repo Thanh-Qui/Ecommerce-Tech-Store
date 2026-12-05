@@ -14,6 +14,12 @@ export type CartItem = {
   stock: number // upper limit for quantity
 }
 
+// Same limit as CreateOrderDto on the server: "Mỗi sản phẩm mua tối đa 10 chiếc"
+export const MAX_PER_ITEM = 10
+
+// Most a line can hold: what is in stock, but never more than the per-order limit
+export const maxQuantity = (stock: number) => Math.min(stock, MAX_PER_ITEM)
+
 export type CartState = {
   items: CartItem[]
   totalQuantity: number // number on the header badge

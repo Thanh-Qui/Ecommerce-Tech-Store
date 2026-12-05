@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { CartContext, type CartItem, type CartState } from './cart-context.ts'
+import { CartContext, maxQuantity, type CartItem, type CartState } from './cart-context.ts'
 
 const STORAGE_KEY = 'techstore_cart'
 
@@ -14,8 +14,8 @@ function loadCart(): CartItem[] {
   }
 }
 
-// Keep quantity between 1 and the stock we know about
-const clamp = (quantity: number, stock: number) => Math.max(1, Math.min(quantity, stock))
+// Keep quantity between 1 and maxQuantity(stock)
+const clamp = (quantity: number, stock: number) => Math.max(1, Math.min(quantity, maxQuantity(stock)))
 
 export default function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<CartItem[]>(loadCart)
