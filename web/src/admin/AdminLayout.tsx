@@ -2,7 +2,10 @@ import { Link, NavLink, Outlet } from 'react-router'
 import { useAuth } from '../auth/auth-context.ts'
 
 // Side menu of the admin area. NavLink adds the "active" style to the current page.
-const NAV = [{ to: '/admin/san-pham', label: 'Sản phẩm' }]
+const NAV = [
+  { to: '/admin/san-pham', label: 'Sản phẩm' },
+  { to: '/admin/don-hang', label: 'Đơn hàng' },
+]
 
 export default function AdminLayout() {
   const { user, logout } = useAuth()

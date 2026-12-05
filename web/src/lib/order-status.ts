@@ -18,6 +18,25 @@ export const STATUS_COLORS: Record<OrderStatus, string> = {
   cancelled: 'bg-slate-200 text-slate-600',
 }
 
+// Copy of NEXT_STATUSES in server/src/orders/orders.service.ts: which status may follow which.
+// The server checks it again (409); here it only decides which buttons to show.
+export const NEXT_STATUSES: Record<OrderStatus, OrderStatus[]> = {
+  pending: ['confirmed', 'cancelled'],
+  confirmed: ['shipping', 'cancelled'],
+  shipping: ['completed'],
+  completed: [],
+  cancelled: [],
+}
+
+// Text of the admin button that moves an order TO this status
+export const ACTION_LABELS: Record<OrderStatus, string> = {
+  pending: '',
+  confirmed: 'Xác nhận đơn',
+  shipping: 'Bắt đầu giao hàng',
+  completed: 'Đã giao xong',
+  cancelled: 'Huỷ đơn',
+}
+
 export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
   cod: 'Thanh toán khi nhận hàng',
   bank_transfer: 'Chuyển khoản',

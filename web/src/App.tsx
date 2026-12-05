@@ -1,5 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router'
 import AdminLayout from './admin/AdminLayout.tsx'
+import AdminOrderDetailPage from './admin/AdminOrderDetailPage.tsx'
+import AdminOrderListPage from './admin/AdminOrderListPage.tsx'
 import AdminProductCreatePage from './admin/AdminProductCreatePage.tsx'
 import AdminProductEditPage from './admin/AdminProductEditPage.tsx'
 import AdminProductListPage from './admin/AdminProductListPage.tsx'
@@ -88,6 +90,8 @@ export default function App() {
         <Route path="san-pham" element={<AdminProductListPage />} />
         <Route path="san-pham/moi" element={<AdminProductCreatePage />} />
         <Route path="san-pham/:id" element={<AdminProductEditPage />} />
+        <Route path="don-hang" element={<AdminOrderListPage />} />
+        <Route path="don-hang/:code" element={<AdminOrderDetailPage />} />
       </Route>
     </Routes>
   )
