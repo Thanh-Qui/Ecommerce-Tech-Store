@@ -1,17 +1,10 @@
-import { useEffect, useState } from 'react'
-
-type Health = { status: 'ok' | 'error'; database: 'up' | 'down' }
+import { useHealth } from '../lib/queries.ts'
 
 // The Part 1 status check lives on as a small line in the footer
 export default function Footer() {
-  const [dbUp, setDbUp] = useState<boolean | null>(null)
-
-  useEffect(() => {
-    fetch('/api/v1/health')
-      .then((res) => res.json() as Promise<Health>)
-      .then((health) => setDbUp(health.database === 'up'))
-      .catch(() => setDbUp(false))
-  }, [])
+  // isPending: still loading; isError: request failed (API down -> 503 or no answer)
+  const { data, isPending, isError } = useHealth()
+  const dbUp = isPending ? null : !isError && data.database === 'up'
 
   return (
     <footer className="border-t border-slate-200 bg-white">

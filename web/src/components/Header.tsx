@@ -1,22 +1,14 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
-
-type Category = { id: number; name: string; slug: string; isActive: boolean }
+import { useCategories } from '../lib/queries.ts'
 
 export default function Header() {
-  const [categories, setCategories] = useState<Category[]>([])
+  // Cached by TanStack Query: other components asking for categories reuse this result
+  const { data: categories = [] } = useCategories()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const location = useLocation()
   const [keyword, setKeyword] = useState(searchParams.get('q') ?? '')
-
-  // Load the category menu once, after the first render
-  useEffect(() => {
-    fetch('/api/v1/categories')
-      .then((res) => (res.ok ? res.json() : []))
-      .then((data: Category[]) => setCategories(data.filter((c) => c.isActive)))
-      .catch(() => setCategories([]))
-  }, [])
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault() // stop the browser from reloading the whole page
