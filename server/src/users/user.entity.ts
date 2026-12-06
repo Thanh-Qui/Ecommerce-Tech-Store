@@ -36,6 +36,10 @@ export class User {
   @Column({ type: 'varchar', length: 20, nullable: true })
   phone: string | null;
 
+  // Profile picture uploaded by the user (/uploads/avatars/<file>), null = none
+  @Column({ type: 'nvarchar', length: 500, nullable: true })
+  avatarUrl: string | null;
+
   @Column({ type: 'varchar', length: 20, default: 'customer' })
   role: UserRole;
 

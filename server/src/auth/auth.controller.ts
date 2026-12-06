@@ -1,7 +1,19 @@
-import { Body, Controller, Get, HttpCode, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  Post,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import {
   ApiBadRequestResponse,
+  ApiBody,
   ApiConflictResponse,
+  ApiConsumes,
   ApiOperation,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -13,6 +25,11 @@ import { Public } from './decorators/public.decorator.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 import type { JwtPayload } from './jwt-payload.js';
+import {
+  IMAGE_BODY_SCHEMA,
+  IMAGE_INTERCEPTOR_OPTIONS,
+  imageFilePipe,
+} from '../uploads/image-file.pipe.js';
 
 // Routes under /api/v1/auth
 @ApiTags('Tài khoản')
@@ -50,5 +67,30 @@ export class AuthController {
   @Get('me')
   me(@CurrentUser() user: JwtPayload) {
     return this.authService.getProfile(user.sub);
+  }
+
+  // POST /api/v1/auth/me/avatar - multipart/form-data with one field "file"
+  @ApiOperation({ summary: 'Đổi ảnh đại diện (JPG, PNG, WebP, tối đa 2MB)' })
+  @ApiConsumes('multipart/form-data')
+  @ApiBody(IMAGE_BODY_SCHEMA)
+  @ApiBadRequestResponse({
+    description: 'Không có file, sai loại hoặc quá lớn',
+  })
+  @ApiUnauthorizedResponse({ description: 'Chưa đăng nhập' })
+  @UseInterceptors(FileInterceptor('file', IMAGE_INTERCEPTOR_OPTIONS))
+  @Post('me/avatar')
+  @HttpCode(200)
+  updateAvatar(
+    @CurrentUser() user: JwtPayload,
+    @UploadedFile(imageFilePipe()) file: Express.Multer.File,
+  ) {
+    return this.authService.updateAvatar(user.sub, file);
+  }
+
+  @ApiOperation({ summary: 'Xoá ảnh đại diện' })
+  @ApiUnauthorizedResponse({ description: 'Chưa đăng nhập' })
+  @Delete('me/avatar')
+  removeAvatar(@CurrentUser() user: JwtPayload) {
+    return this.authService.removeAvatar(user.sub);
   }
 }

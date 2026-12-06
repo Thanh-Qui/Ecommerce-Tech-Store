@@ -17,6 +17,7 @@ SET NOCOUNT ON;
 GO
 
 -- Drop in reverse dependency order (children before the tables they reference)
+DROP TABLE IF EXISTS Banners;
 DROP TABLE IF EXISTS OrderItems;
 DROP TABLE IF EXISTS Orders;
 DROP TABLE IF EXISTS ProductImages;
@@ -36,6 +37,7 @@ CREATE TABLE Users (
   passwordHash NVARCHAR(255)    NOT NULL, -- argon2 hash, never the plain password
   fullName     NVARCHAR(100)    NOT NULL,
   phone        VARCHAR(20)      NULL,
+  avatarUrl    NVARCHAR(500)    NULL, -- profile picture, uploaded by the user (/uploads/avatars/...)
   role         VARCHAR(20)      NOT NULL CONSTRAINT DF_Users_role DEFAULT 'customer',
   isActive     BIT              NOT NULL CONSTRAINT DF_Users_isActive DEFAULT 1,
   createdAt    DATETIME2        NOT NULL CONSTRAINT DF_Users_createdAt DEFAULT SYSUTCDATETIME(),
@@ -205,6 +207,34 @@ CREATE TABLE OrderItems (
 GO
 
 CREATE INDEX IX_OrderItems_orderId ON OrderItems (orderId);
+GO
+
+-- -----------------------------------------------------------------------------
+-- Banners: the slides at the top of the home page, managed by admins (promotions...).
+-- A banner shows only while isActive = 1 and now is between startsAt and endsAt
+-- (NULL = no limit), so a sale banner can be prepared in advance and stop by itself.
+-- The *En columns are optional English texts for the English version of the site.
+-- -----------------------------------------------------------------------------
+CREATE TABLE Banners (
+  id           INT IDENTITY(1,1) NOT NULL,
+  title        NVARCHAR(150)     NOT NULL,
+  titleEn      NVARCHAR(150)     NULL,
+  subtitle     NVARCHAR(300)     NULL,
+  subtitleEn   NVARCHAR(300)     NULL,
+  buttonText   NVARCHAR(50)      NULL,
+  buttonTextEn NVARCHAR(50)      NULL,
+  imageUrl     NVARCHAR(500)     NOT NULL,
+  linkUrl      NVARCHAR(500)     NULL,
+  showText     BIT               NOT NULL CONSTRAINT DF_Banners_showText DEFAULT 1, -- 0: the text is already in the image
+  sortOrder    INT               NOT NULL CONSTRAINT DF_Banners_sortOrder DEFAULT 0,
+  isActive     BIT               NOT NULL CONSTRAINT DF_Banners_isActive DEFAULT 1,
+  startsAt     DATETIME2         NULL,
+  endsAt       DATETIME2         NULL,
+  createdAt    DATETIME2         NOT NULL CONSTRAINT DF_Banners_createdAt DEFAULT SYSUTCDATETIME(),
+  updatedAt    DATETIME2         NOT NULL CONSTRAINT DF_Banners_updatedAt DEFAULT SYSUTCDATETIME(),
+  CONSTRAINT PK_Banners PRIMARY KEY (id),
+  CONSTRAINT CK_Banners_dates CHECK (startsAt IS NULL OR endsAt IS NULL OR endsAt > startsAt)
+);
 GO
 
 PRINT 'Schema created.';
