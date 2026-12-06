@@ -1,10 +1,11 @@
 import type { FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import ErrorBox from '../components/ErrorBox.tsx'
 import OrderStatusBadge from '../components/OrderStatusBadge.tsx'
 import Pagination from '../components/Pagination.tsx'
-import { formatPrice } from '../lib/format.ts'
-import { formatDateTime, STATUS_LABELS } from '../lib/order-status.ts'
+import { formatDateTime, formatPrice } from '../lib/format.ts'
+import { STATUS_LABELS } from '../lib/order-status.ts'
 import type { OrderStatus } from '../lib/types.ts'
 import { ADMIN_ORDERS_PAGE_SIZE, useAdminOrders } from './admin-orders.ts'
 import { ADMIN_INPUT } from './product-form.ts'
@@ -13,6 +14,7 @@ const STATUSES = Object.keys(STATUS_LABELS) as OrderStatus[]
 
 // /admin/don-hang?status=pending&q=0901&page=2
 export default function AdminOrderListPage() {
+  const { t } = useTranslation()
   const [searchParams, setSearchParams] = useSearchParams()
   const statusParam = searchParams.get('status')
   const status = STATUSES.find((s) => s === statusParam)
@@ -44,9 +46,11 @@ export default function AdminOrderListPage() {
 
   return (
     <section className="space-y-4">
-      <h1 className="text-xl font-bold">Đơn hàng {data && <span className="text-slate-400">({data.total})</span>}</h1>
+      <h1 className="text-xl font-bold">
+        {t('Đơn hàng')} {data && <span className="text-slate-400">({data.total})</span>}
+      </h1>
 
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Lọc theo trạng thái">
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label={t('Lọc theo trạng thái')}>
         <button
           type="button"
           role="tab"
@@ -54,7 +58,7 @@ export default function AdminOrderListPage() {
           className={tab(!status)}
           onClick={() => update({ status: '' })}
         >
-          Tất cả
+          {t('Tất cả')}
         </button>
         {STATUSES.map((s) => (
           <button
@@ -65,13 +69,18 @@ export default function AdminOrderListPage() {
             className={tab(status === s)}
             onClick={() => update({ status: s })}
           >
-            {STATUS_LABELS[s]}
+            {t(STATUS_LABELS[s])}
           </button>
         ))}
       </div>
 
       <form key={q} onSubmit={handleSearch}>
-        <input name="q" defaultValue={q} placeholder="Mã đơn, số điện thoại hoặc tên người nhận..." className={ADMIN_INPUT} />
+        <input
+          name="q"
+          defaultValue={q}
+          placeholder={t('Mã đơn, số điện thoại hoặc tên người nhận...')}
+          className={ADMIN_INPUT}
+        />
       </form>
 
       {isError && <ErrorBox error={error} onRetry={() => refetch()} />}
@@ -82,11 +91,11 @@ export default function AdminOrderListPage() {
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-left text-slate-500">
               <tr>
-                <th className="p-3">Mã đơn</th>
-                <th className="p-3">Ngày đặt</th>
-                <th className="p-3">Người nhận</th>
-                <th className="p-3 text-right">Tổng tiền</th>
-                <th className="p-3">Trạng thái</th>
+                <th className="p-3">{t('Mã đơn')}</th>
+                <th className="p-3">{t('Ngày đặt')}</th>
+                <th className="p-3">{t('Người nhận')}</th>
+                <th className="p-3 text-right">{t('Tổng tiền')}</th>
+                <th className="p-3">{t('Trạng thái')}</th>
               </tr>
             </thead>
             <tbody>
@@ -111,7 +120,7 @@ export default function AdminOrderListPage() {
               {data.items.length === 0 && (
                 <tr>
                   <td colSpan={5} className="p-6 text-center text-slate-500">
-                    Không có đơn hàng phù hợp.
+                    {t('Không có đơn hàng phù hợp.')}
                   </td>
                 </tr>
               )}

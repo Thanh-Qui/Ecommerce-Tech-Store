@@ -5,8 +5,9 @@
 -- WARNING: deletes all catalog and order data first. Local development only.
 --
 -- Prices are in VND and only illustrative; specs are simplified sample data.
--- Images are illustrations stored in web/public/images (served by the web app at /images/...),
--- drawn by web/scripts/generate-product-images.mjs. Real photos can be uploaded in the admin pages.
+-- Images live in web/public/images (served by the web app at /images/...): real photos from
+-- Wikimedia Commons where one exists, plus illustrations drawn by web/scripts/generate-product-images.mjs.
+-- More photos can be uploaded in the admin pages.
 -- =============================================================================
 
 SET NOCOUNT ON;
@@ -19,6 +20,7 @@ BEGIN TRANSACTION;
 -- -----------------------------------------------------------------------------
 -- 1. Clean up (children first) and restart identity counters at 1
 -- -----------------------------------------------------------------------------
+DELETE FROM Banners;
 DELETE FROM OrderItems;
 DELETE FROM Orders;
 DELETE FROM ProductImages;
@@ -30,6 +32,8 @@ DELETE FROM Categories;
 -- RESEED 0 makes the next id 1, but only on a table that has had rows before.
 -- On a brand-new table (right after schema.sql) the next id would be 0, so skip those:
 -- sys.identity_columns.last_value is NULL until the first row is inserted.
+IF (SELECT last_value FROM sys.identity_columns WHERE object_id = OBJECT_ID('Banners')) IS NOT NULL
+  DBCC CHECKIDENT ('Banners', RESEED, 0) WITH NO_INFOMSGS;
 IF (SELECT last_value FROM sys.identity_columns WHERE object_id = OBJECT_ID('OrderItems')) IS NOT NULL
   DBCC CHECKIDENT ('OrderItems', RESEED, 0) WITH NO_INFOMSGS;
 IF (SELECT last_value FROM sys.identity_columns WHERE object_id = OBJECT_ID('ProductImages')) IS NOT NULL
@@ -240,6 +244,29 @@ SELECT p.id,
        n.num
 FROM Products p
 CROSS JOIN (VALUES (1), (2), (3)) AS n (num);
+
+-- Real photos from Wikimedia Commons (free licenses, authors listed in
+-- web/public/images/photos/credits.json and on the /nguon-anh page; downloaded by
+-- web/scripts/fetch-commons-photos.mjs). Products with a photo show it first;
+-- the drawn illustrations stay as extra images. Products without a photo keep the drawings.
+DECLARE @photos TABLE (slug VARCHAR(220) PRIMARY KEY);
+INSERT INTO @photos (slug) VALUES
+  ('iphone-17-pro-max'), ('iphone-17-pro'), ('iphone-17'),
+  ('iphone-air'), ('iphone-16'), ('samsung-galaxy-s25-ultra'),
+  ('samsung-galaxy-z-fold7'), ('samsung-galaxy-z-flip7'), ('samsung-galaxy-a56-5g'),
+  ('xiaomi-15t-pro'), ('xiaomi-redmi-15c'), ('oppo-a5-pro'),
+  ('macbook-air-13-m4'), ('macbook-air-15-m4'), ('macbook-pro-14-m5'),
+  ('asus-vivobook-15'), ('hp-pavilion-15'), ('ipad-air-11-m3-wifi'),
+  ('ipad-11-a16-wifi'), ('ipad-pro-11-m5-wifi'), ('xiaomi-pad-7'),
+  ('airpods-4'), ('airpods-pro-3'), ('logitech-mx-master-3s'),
+  ('cu-sac-samsung-25w');
+
+UPDATE p SET thumbnailUrl = '/images/photos/' + p.slug + '.jpg'
+FROM Products p JOIN @photos ph ON ph.slug = p.slug;
+
+INSERT INTO ProductImages (productId, url, sortOrder)
+SELECT p.id, '/images/photos/' + p.slug + '.jpg', 0
+FROM Products p JOIN @photos ph ON ph.slug = p.slug;
 
 -- -----------------------------------------------------------------------------
 -- 6. Variants (color / storage options with price and stock)
@@ -583,6 +610,29 @@ JOIN (VALUES
 - 2 cổng USB-C, 1 cổng USB-A
 - Nhỏ hơn củ sạc thường')
 ) AS d (slug, description) ON d.slug = p.slug;
+
+-- -----------------------------------------------------------------------------
+-- Home page banners (artwork drawn by web/scripts/generate-banner-images.mjs).
+-- The text is laid over the picture by the web app; *En columns are used in English.
+-- Admins change them in Admin > Banner, e.g. for a new promotion.
+-- -----------------------------------------------------------------------------
+INSERT INTO Banners (title, titleEn, subtitle, subtitleEn, buttonText, buttonTextEn, imageUrl, linkUrl, sortOrder) VALUES
+  (N'Săn sale cuối năm', N'Year-end sale',
+   N'Điện thoại, laptop giá tốt – miễn phí giao hàng cho đơn từ 2 triệu',
+   N'Great prices on phones and laptops – free delivery from 2 million VND',
+   N'Mua ngay', N'Shop now', '/images/banners/sale-cuoi-nam.svg', '/san-pham?sort=price_asc', 1),
+  (N'Điện thoại mới nhất', N'The newest phones',
+   N'iPhone 17, Galaxy S25, Xiaomi 15T… chính hãng, đủ màu',
+   N'iPhone 17, Galaxy S25, Xiaomi 15T… genuine, every color',
+   N'Khám phá', N'Explore', '/images/banners/dien-thoai-moi.svg', '/san-pham?category=dien-thoai', 2),
+  (N'Laptop gaming', N'Gaming laptops',
+   N'ROG, Legion, Nitro, Victus – cấu hình mạnh cho mọi tựa game',
+   N'ROG, Legion, Nitro, Victus – power for every game',
+   N'Xem ngay', N'See more', '/images/banners/laptop-gaming.svg', '/san-pham?category=laptop&sort=price_desc', 3),
+  (N'Phụ kiện chính hãng', N'Genuine accessories',
+   N'Tai nghe, sạc nhanh, chuột không dây – đổi trả trong 30 ngày',
+   N'Headphones, fast chargers, wireless mice – 30-day returns',
+   N'Mua phụ kiện', N'Shop accessories', '/images/banners/phu-kien.svg', '/san-pham?category=phu-kien', 4);
 
 COMMIT TRANSACTION;
 GO

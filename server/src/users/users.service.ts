@@ -27,6 +27,11 @@ export class UsersService {
     return this.usersRepo.findOneBy({ id });
   }
 
+  // UPDATE Users SET avatarUrl = ... (null removes the picture)
+  async setAvatar(id: string, avatarUrl: string | null): Promise<void> {
+    await this.usersRepo.update({ id }, { avatarUrl });
+  }
+
   // INSERT INTO Users ... ; role, isActive and dates come from the column defaults
   create(data: CreateUserData): Promise<User> {
     const user = this.usersRepo.create({

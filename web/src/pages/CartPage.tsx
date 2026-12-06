@@ -1,4 +1,5 @@
 import { CartIcon } from '../components/Icons.tsx'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { maxQuantity, useCart } from '../cart/cart-context.ts'
 import { formatPrice } from '../lib/format.ts'
@@ -6,6 +7,7 @@ import { formatPrice } from '../lib/format.ts'
 export default function CartPage() {
   const { items, subtotal, totalQuantity, updateQuantity, removeItem } = useCart()
   const navigate = useNavigate()
+  const { t } = useTranslation()
 
   if (items.length === 0) {
     return (
@@ -13,13 +15,13 @@ export default function CartPage() {
         <span className="mx-auto grid size-16 place-items-center rounded-full bg-brand-50 text-brand-600">
           <CartIcon className="size-8" />
         </span>
-        <h1 className="mt-4 text-xl font-bold">Giỏ hàng trống</h1>
-        <p className="mt-2 text-slate-500">Hãy chọn vài món bạn thích nhé.</p>
+        <h1 className="mt-4 text-xl font-bold">{t('Giỏ hàng trống')}</h1>
+        <p className="mt-2 text-slate-500">{t('Hãy chọn vài món bạn thích nhé.')}</p>
         <Link
           to="/san-pham"
           className="mt-6 inline-block rounded-full bg-brand-600 px-6 py-2.5 font-semibold transition hover:bg-brand-700 text-white"
         >
-          Tiếp tục mua sắm
+          {t('Tiếp tục mua sắm')}
         </Link>
       </section>
     )
@@ -28,7 +30,7 @@ export default function CartPage() {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
       <section className="rounded-2xl bg-white p-4 shadow-sm">
-        <h1 className="mb-4 text-xl font-bold">Giỏ hàng ({totalQuantity} sản phẩm)</h1>
+        <h1 className="mb-4 text-xl font-bold">{t('Giỏ hàng ({{n}} sản phẩm)', { n: totalQuantity })}</h1>
         <ul className="divide-y divide-slate-100">
           {items.map((item) => (
             <li key={item.variantId} className="flex gap-4 py-4">
@@ -49,7 +51,7 @@ export default function CartPage() {
                   <div className="flex items-center rounded-lg border border-slate-300">
                     <button
                       type="button"
-                      aria-label={`Giảm ${item.productName}`}
+                      aria-label={t('Giảm {{name}}', { name: item.productName })}
                       className="px-3 py-1 disabled:opacity-40"
                       disabled={item.quantity <= 1}
                       onClick={() => updateQuantity(item.variantId, item.quantity - 1)}
@@ -59,7 +61,7 @@ export default function CartPage() {
                     <span className="w-8 text-center">{item.quantity}</span>
                     <button
                       type="button"
-                      aria-label={`Tăng ${item.productName}`}
+                      aria-label={t('Tăng {{name}}', { name: item.productName })}
                       className="px-3 py-1 disabled:opacity-40"
                       disabled={item.quantity >= maxQuantity(item.stock)}
                       onClick={() => updateQuantity(item.variantId, item.quantity + 1)}
@@ -72,7 +74,7 @@ export default function CartPage() {
                     onClick={() => removeItem(item.variantId)}
                     className="text-sm text-slate-500 hover:text-red-600"
                   >
-                    Xoá
+                    {t('Xoá', { context: 'cart' })}
                   </button>
                 </div>
               </div>
@@ -83,16 +85,16 @@ export default function CartPage() {
 
       <aside className="h-fit rounded-2xl bg-white p-4 shadow-sm">
         <div className="flex justify-between text-sm">
-          <span>Tạm tính</span>
+          <span>{t('Tạm tính')}</span>
           <span className="font-semibold">{formatPrice(subtotal)}</span>
         </div>
-        <p className="mt-1 text-xs text-slate-500">Giá và tồn kho được kiểm tra lại khi đặt hàng.</p>
+        <p className="mt-1 text-xs text-slate-500">{t('Giá và tồn kho được kiểm tra lại khi đặt hàng.')}</p>
         <button
           type="button"
           onClick={() => navigate('/thanh-toan')}
           className="mt-4 w-full rounded-lg bg-red-600 py-3 font-semibold text-white hover:bg-red-700"
         >
-          Đặt hàng
+          {t('Đặt hàng')}
         </button>
       </aside>
     </div>

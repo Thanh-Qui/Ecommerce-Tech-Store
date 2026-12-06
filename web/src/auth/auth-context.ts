@@ -15,6 +15,8 @@ export type AuthState = {
   login: (email: string, password: string) => Promise<void>
   register: (input: RegisterInput) => Promise<void>
   logout: () => void
+  // Replace the logged-in user after a profile change (e.g. a new avatar)
+  updateUser: (user: User) => void
 }
 
 // The "channel" AuthProvider broadcasts on. Kept in its own file (not in

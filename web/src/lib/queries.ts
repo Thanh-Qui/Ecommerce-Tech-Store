@@ -1,6 +1,7 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { api } from './api.ts'
 import type {
+  Banner,
   Brand,
   Category,
   ProductDetail,
@@ -44,6 +45,15 @@ export function useProduct(slug: string) {
   return useQuery({
     queryKey: ['product', slug],
     queryFn: () => api<ProductDetail>(`/products/${slug}`),
+  })
+}
+
+// Banners on the home page: only the active ones inside their date range
+export function useBanners() {
+  return useQuery({
+    queryKey: ['banners'],
+    queryFn: () => api<Banner[]>('/banners'),
+    staleTime: 5 * 60_000,
   })
 }
 

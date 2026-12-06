@@ -1,9 +1,11 @@
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useCategories, useHealth } from '../lib/queries.ts'
 import { BoltIcon, MailIcon, PhoneIcon } from './Icons.tsx'
 
 // The Part 1 status check lives on as a small line in the footer
 export default function Footer() {
+  const { t } = useTranslation()
   // isPending: still loading; isError: request failed (API down -> 503 or no answer)
   const { data, isPending, isError } = useHealth()
   const dbUp = isPending ? null : !isError && data.database === 'up'
@@ -20,18 +22,19 @@ export default function Footer() {
             <span className="text-lg font-extrabold">TechStore</span>
           </Link>
           <p className="mt-3 max-w-sm text-sm leading-relaxed text-slate-400">
-            Điện thoại, laptop, máy tính bảng và phụ kiện chính hãng. Giá tốt, giao nhanh, đổi trả
-            trong 30 ngày.
+            {t(
+              'Điện thoại, laptop, máy tính bảng và phụ kiện chính hãng. Giá tốt, giao nhanh, đổi trả trong 30 ngày.',
+            )}
           </p>
         </div>
 
         <div>
-          <h3 className="text-sm font-semibold text-white">Danh mục</h3>
+          <h3 className="text-sm font-semibold text-white">{t('Danh mục')}</h3>
           <ul className="mt-3 space-y-2 text-sm">
             {categories.map((category) => (
               <li key={category.id}>
                 <Link to={`/san-pham?category=${category.slug}`} className="hover:text-brand-400">
-                  {category.name}
+                  {t(category.name)}
                 </Link>
               </li>
             ))}
@@ -39,17 +42,22 @@ export default function Footer() {
         </div>
 
         <div>
-          <h3 className="text-sm font-semibold text-white">Hỗ trợ khách hàng</h3>
+          <h3 className="text-sm font-semibold text-white">{t('Hỗ trợ khách hàng')}</h3>
           <ul className="mt-3 space-y-2 text-sm">
             <li className="flex items-center gap-2">
-              <PhoneIcon className="size-4 text-brand-400" /> 1800 1234 (miễn phí)
+              <PhoneIcon className="size-4 text-brand-400" /> 1800 1234 ({t('miễn phí')})
             </li>
             <li className="flex items-center gap-2">
               <MailIcon className="size-4 text-brand-400" /> hotro@techstore.local
             </li>
             <li>
               <Link to="/tai-khoan/don-hang" className="hover:text-brand-400">
-                Tra cứu đơn hàng
+                {t('Tra cứu đơn hàng')}
+              </Link>
+            </li>
+            <li>
+              <Link to="/nguon-anh" className="hover:text-brand-400">
+                {t('Nguồn ảnh sản phẩm')}
               </Link>
             </li>
           </ul>
@@ -58,7 +66,7 @@ export default function Footer() {
 
       <div className="border-t border-slate-800">
         <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-2 px-4 py-4 text-xs text-slate-500">
-          <p>© TechStore - dự án học NestJS + SQL Server + React</p>
+          <p>{t('© TechStore - dự án học NestJS + SQL Server + React')}</p>
           <p className="flex items-center gap-1.5">
             <span
               className={`size-2 rounded-full ${
@@ -66,9 +74,9 @@ export default function Footer() {
               }`}
             />
             SQL Server:{' '}
-            {dbUp === null && 'đang kiểm tra...'}
-            {dbUp === true && <span className="text-emerald-400">đã kết nối</span>}
-            {dbUp === false && <span className="text-red-400">không kết nối được</span>}
+            {dbUp === null && t('đang kiểm tra...')}
+            {dbUp === true && <span className="text-emerald-400">{t('đã kết nối')}</span>}
+            {dbUp === false && <span className="text-red-400">{t('không kết nối được')}</span>}
           </p>
         </div>
       </div>

@@ -58,6 +58,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
       saveSession(await api<AuthResponse>('/auth/register', { method: 'POST', body: input }))
     },
     logout: clearSession,
+    updateUser: (user) => queryClient.setQueryData(['me'], user),
   }
 
   return <AuthContext value={value}>{children}</AuthContext>

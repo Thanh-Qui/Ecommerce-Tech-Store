@@ -3,7 +3,10 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import './index.css'
+// Sets up translations before the first render
+import './i18n/index.ts'
 import App from './App.tsx'
+import LanguageRoot from './i18n/LanguageRoot.tsx'
 import AuthProvider from './auth/AuthProvider.tsx'
 import CartProvider from './cart/CartProvider.tsx'
 import { ApiError } from './lib/api.ts'
@@ -32,7 +35,10 @@ createRoot(document.getElementById('root')!).render(
         <CartProvider>
           {/* Lets every component read and change the URL (<Link>, useParams, useNavigate...) */}
           <BrowserRouter>
-            <App />
+            {/* Re-renders the whole app in the new language when the user switches */}
+            <LanguageRoot>
+              <App />
+            </LanguageRoot>
           </BrowserRouter>
         </CartProvider>
       </AuthProvider>

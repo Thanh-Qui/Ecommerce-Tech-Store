@@ -3,6 +3,7 @@ import { JwtService } from '@nestjs/jwt';
 import { Test, TestingModule } from '@nestjs/testing';
 import * as argon2 from 'argon2';
 import { User } from '../users/user.entity.js';
+import { UploadsService } from '../uploads/uploads.service.js';
 import { UsersService } from '../users/users.service.js';
 import { AuthService } from './auth.service.js';
 
@@ -14,6 +15,12 @@ describe('AuthService', () => {
     findByEmail: vi.fn(),
     create: vi.fn(),
     findById: vi.fn(),
+    setAvatar: vi.fn(),
+  };
+  // Fake UploadsService: nothing is written to disk
+  const uploads = {
+    save: vi.fn(),
+    remove: vi.fn(),
   };
 
   // Builds a User like the one TypeORM would return
@@ -34,6 +41,7 @@ describe('AuthService', () => {
         AuthService,
         { provide: UsersService, useValue: usersService },
         { provide: JwtService, useValue: jwtService },
+        { provide: UploadsService, useValue: uploads },
       ],
     }).compile();
 
@@ -145,6 +153,41 @@ describe('AuthService', () => {
       await expect(service.getProfile('any-id')).rejects.toThrow(
         UnauthorizedException,
       );
+    });
+  });
+
+  describe('avatar', () => {
+    const file = { mimetype: 'image/png' } as Express.Multer.File;
+
+    it('saves the new avatar, then deletes the old file', async () => {
+      usersService.findById.mockResolvedValue(
+        makeUser({ avatarUrl: '/uploads/avatars/old.png' }),
+      );
+      uploads.save.mockResolvedValue('/uploads/avatars/new.png');
+
+      const user = await service.updateAvatar('id-1', file);
+
+      expect(uploads.save).toHaveBeenCalledWith(file, 'avatars');
+      expect(usersService.setAvatar).toHaveBeenCalledWith(
+        'id-1',
+        '/uploads/avatars/new.png',
+      );
+      expect(uploads.remove).toHaveBeenCalledWith('/uploads/avatars/old.png');
+      expect(user.avatarUrl).toBe('/uploads/avatars/new.png');
+      // Still a User instance: @Exclude() keeps hiding passwordHash in the response
+      expect(user).toBeInstanceOf(User);
+    });
+
+    it('removes the avatar and its file', async () => {
+      usersService.findById.mockResolvedValue(
+        makeUser({ avatarUrl: '/uploads/avatars/old.png' }),
+      );
+
+      const user = await service.removeAvatar('id-1');
+
+      expect(usersService.setAvatar).toHaveBeenCalledWith('id-1', null);
+      expect(uploads.remove).toHaveBeenCalledWith('/uploads/avatars/old.png');
+      expect(user.avatarUrl).toBeNull();
     });
   });
 });

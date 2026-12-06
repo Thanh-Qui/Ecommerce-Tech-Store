@@ -1,26 +1,29 @@
+import { useTranslation } from 'react-i18next'
 import { useSearchParams } from 'react-router'
 import ErrorBox from '../components/ErrorBox.tsx'
 import Pagination from '../components/Pagination.tsx'
 import ProductGrid from '../components/ProductGrid.tsx'
+import { tk } from '../i18n/index.ts'
 import { useBrands, useCategories, useProducts } from '../lib/queries.ts'
 import type { ProductListParams, ProductSort } from '../lib/types.ts'
 
 const PAGE_SIZE = 12
 
+// Labels are translation keys: render them with t(...)
 const SORT_OPTIONS: { value: ProductSort; label: string }[] = [
-  { value: 'newest', label: 'Mới nhất' },
-  { value: 'price_asc', label: 'Giá thấp đến cao' },
-  { value: 'price_desc', label: 'Giá cao đến thấp' },
-  { value: 'name_asc', label: 'Tên A-Z' },
+  { value: 'newest', label: tk('Mới nhất') },
+  { value: 'price_asc', label: tk('Giá thấp đến cao') },
+  { value: 'price_desc', label: tk('Giá cao đến thấp') },
+  { value: 'name_asc', label: tk('Tên A-Z') },
 ]
 
 // Price ranges in VND; "" means no limit on that side
 const PRICE_RANGES = [
-  { label: 'Dưới 5 triệu', min: '', max: '5000000' },
-  { label: '5 - 10 triệu', min: '5000000', max: '10000000' },
-  { label: '10 - 20 triệu', min: '10000000', max: '20000000' },
-  { label: '20 - 30 triệu', min: '20000000', max: '30000000' },
-  { label: 'Trên 30 triệu', min: '30000000', max: '' },
+  { label: tk('Dưới 5 triệu'), min: '', max: '5000000' },
+  { label: tk('5 - 10 triệu'), min: '5000000', max: '10000000' },
+  { label: tk('10 - 20 triệu'), min: '10000000', max: '20000000' },
+  { label: tk('20 - 30 triệu'), min: '20000000', max: '30000000' },
+  { label: tk('Trên 30 triệu'), min: '30000000', max: '' },
 ]
 
 // "12" -> 12; missing or invalid -> undefined (the API then uses its default)
@@ -31,6 +34,7 @@ function toNumber(value: string | null): number | undefined {
 }
 
 export default function ProductListPage() {
+  const { t } = useTranslation()
   // The URL is the single source of truth for the filters:
   // reload, back button and shared links all show the same results.
   const [searchParams, setSearchParams] = useSearchParams()
@@ -65,7 +69,11 @@ export default function ProductListPage() {
   }
 
   const category = categories.find((c) => c.slug === params.category)
-  const title = params.q ? `Kết quả cho "${params.q}"` : (category?.name ?? 'Tất cả sản phẩm')
+  const title = params.q
+    ? t('Kết quả cho "{{q}}"', { q: params.q })
+    : category
+      ? t(category.name)
+      : t('Tất cả sản phẩm')
   const totalPages = products.data ? Math.ceil(products.data.total / PAGE_SIZE) : 0
   const activePrice = PRICE_RANGES.find(
     (range) =>
@@ -78,31 +86,31 @@ export default function ProductListPage() {
     <div className="grid gap-6 md:grid-cols-[220px_1fr]">
       <aside className="space-y-6 rounded-xl bg-white p-4 text-sm shadow-sm md:self-start">
         <fieldset>
-          <legend className="mb-2 font-semibold">Danh mục</legend>
+          <legend className="mb-2 font-semibold">{t('Danh mục')}</legend>
           <select
             value={params.category ?? ''}
             onChange={(event) => updateFilters({ category: event.target.value })}
             className="w-full rounded-lg border border-slate-300 px-2 py-1.5"
-            aria-label="Danh mục"
+            aria-label={t('Danh mục')}
           >
-            <option value="">Tất cả danh mục</option>
+            <option value="">{t('Tất cả danh mục')}</option>
             {categories.map((c) => (
               <option key={c.id} value={c.slug}>
-                {c.name}
+                {t(c.name)}
               </option>
             ))}
           </select>
         </fieldset>
 
         <fieldset>
-          <legend className="mb-2 font-semibold">Hãng</legend>
+          <legend className="mb-2 font-semibold">{t('Hãng')}</legend>
           <select
             value={params.brand ?? ''}
             onChange={(event) => updateFilters({ brand: event.target.value })}
             className="w-full rounded-lg border border-slate-300 px-2 py-1.5"
-            aria-label="Hãng"
+            aria-label={t('Hãng')}
           >
-            <option value="">Tất cả hãng</option>
+            <option value="">{t('Tất cả hãng')}</option>
             {brands.map((b) => (
               <option key={b.id} value={b.slug}>
                 {b.name}
@@ -112,7 +120,7 @@ export default function ProductListPage() {
         </fieldset>
 
         <fieldset>
-          <legend className="mb-2 font-semibold">Mức giá</legend>
+          <legend className="mb-2 font-semibold">{t('Mức giá')}</legend>
           <div className="flex flex-wrap gap-2 md:flex-col md:items-start">
             {PRICE_RANGES.map((range) => {
               const active = range === activePrice
@@ -130,7 +138,7 @@ export default function ProductListPage() {
                     active ? 'border-brand-600 bg-brand-50 font-medium' : 'border-slate-300'
                   }`}
                 >
-                  {range.label}
+                  {t(range.label)}
                 </button>
               )
             })}
@@ -139,7 +147,7 @@ export default function ProductListPage() {
 
         {hasFilters && (
           <button type="button" onClick={() => setSearchParams({})} className="text-brand-600 underline">
-            Xoá bộ lọc
+            {t('Xoá bộ lọc')}
           </button>
         )}
       </aside>
@@ -148,17 +156,17 @@ export default function ProductListPage() {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="text-xl font-bold">{title}</h1>
-            {products.data && <p className="text-sm text-slate-500">{products.data.total} sản phẩm</p>}
+            {products.data && <p className="text-sm text-slate-500">{t('{{n}} sản phẩm', { n: products.data.total })}</p>}
           </div>
           <select
             value={params.sort}
             onChange={(event) => updateFilters({ sort: event.target.value })}
             className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm"
-            aria-label="Sắp xếp"
+            aria-label={t('Sắp xếp')}
           >
             {SORT_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
-                {option.label}
+                {t(option.label)}
               </option>
             ))}
           </select>

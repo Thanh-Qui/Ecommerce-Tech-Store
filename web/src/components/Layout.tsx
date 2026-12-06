@@ -1,4 +1,5 @@
 import { Outlet } from 'react-router'
+import ChatWidget from './ChatWidget.tsx'
 import Footer from './Footer.tsx'
 import Header from './Header.tsx'
 
@@ -12,6 +13,8 @@ export default function Layout() {
         <Outlet />
       </main>
       <Footer />
+      {/* Floating chat button, on every shop page */}
+      <ChatWidget />
     </div>
   )
 }

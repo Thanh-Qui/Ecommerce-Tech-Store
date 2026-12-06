@@ -18,7 +18,10 @@ describe('SqlExceptionFilter', () => {
   const json = vi.fn();
   const status = vi.fn(() => ({ json }));
   const host = {
-    switchToHttp: () => ({ getResponse: () => ({ status }) }),
+    switchToHttp: () => ({
+      getRequest: () => ({ headers: {} }),
+      getResponse: () => ({ status }),
+    }),
   } as unknown as ArgumentsHost;
 
   beforeEach(() => vi.clearAllMocks());

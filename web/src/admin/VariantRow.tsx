@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { ApiError } from '../lib/api.ts'
 import type { AdminVariant } from '../lib/types.ts'
 import { useUpdateVariant } from './admin-products.ts'
@@ -9,6 +10,7 @@ type Props = { productId: number; variant: AdminVariant }
 
 // One editable row: price, sale price, stock, on/off. "Lưu" sends only what changed.
 export default function VariantRow({ productId, variant }: Props) {
+  const { t } = useTranslation()
   const updateVariant = useUpdateVariant(productId)
   const [price, setPrice] = useState(String(variant.price))
   const [salePrice, setSalePrice] = useState(variant.salePrice === null ? '' : String(variant.salePrice))
@@ -35,9 +37,9 @@ export default function VariantRow({ productId, variant }: Props) {
     setMessage(null)
     try {
       await updateVariant.mutateAsync({ id: variant.id, ...changes })
-      setMessage({ ok: true, text: 'Đã lưu' })
+      setMessage({ ok: true, text: t('Đã lưu') })
     } catch (error) {
-      setMessage({ ok: false, text: error instanceof ApiError ? error.message : 'Có lỗi xảy ra' })
+      setMessage({ ok: false, text: error instanceof ApiError ? error.message : t('Có lỗi xảy ra') })
     }
   }
 
@@ -49,7 +51,7 @@ export default function VariantRow({ productId, variant }: Props) {
         <input
           type="number"
           min={0}
-          aria-label={`Giá ${variant.sku}`}
+          aria-label={t('Giá {{sku}}', { sku: variant.sku })}
           value={price}
           onChange={edit(setPrice)}
           className={CELL_INPUT}
@@ -59,9 +61,9 @@ export default function VariantRow({ productId, variant }: Props) {
         <input
           type="number"
           min={0}
-          aria-label={`Giá KM ${variant.sku}`}
+          aria-label={t('Giá KM {{sku}}', { sku: variant.sku })}
           value={salePrice}
-          placeholder="Không"
+          placeholder={t('Không')}
           onChange={edit(setSalePrice)}
           className={CELL_INPUT}
         />
@@ -70,7 +72,7 @@ export default function VariantRow({ productId, variant }: Props) {
         <input
           type="number"
           min={0}
-          aria-label={`Tồn kho ${variant.sku}`}
+          aria-label={t('Tồn kho {{sku}}', { sku: variant.sku })}
           value={stock}
           onChange={edit(setStock)}
           className={`${CELL_INPUT} w-20`}
@@ -79,7 +81,7 @@ export default function VariantRow({ productId, variant }: Props) {
       <td className="p-2 text-center">
         <input
           type="checkbox"
-          aria-label={`Đang bán ${variant.sku}`}
+          aria-label={t('Đang bán {{sku}}', { sku: variant.sku })}
           checked={isActive}
           onChange={(e) => {
             setIsActive(e.target.checked)
@@ -94,7 +96,7 @@ export default function VariantRow({ productId, variant }: Props) {
           disabled={!dirty || updateVariant.isPending}
           className="rounded bg-brand-600 px-3 py-1 text-sm font-medium disabled:opacity-30 text-white"
         >
-          Lưu
+          {t('Lưu')}
         </button>
         {message && (
           <p role={message.ok ? 'status' : 'alert'} className={`mt-1 text-xs ${message.ok ? 'text-emerald-700' : 'text-red-600'}`}>

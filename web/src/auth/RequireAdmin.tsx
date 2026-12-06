@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Navigate, useLocation } from 'react-router'
 import ForbiddenPage from '../pages/ForbiddenPage.tsx'
 import { useAuth } from './auth-context.ts'
@@ -9,8 +10,9 @@ import { useAuth } from './auth-context.ts'
 export default function RequireAdmin({ children }: { children: ReactNode }) {
   const { user, isLoading } = useAuth()
   const location = useLocation()
+  const { t } = useTranslation()
 
-  if (isLoading) return <p className="py-16 text-center text-slate-500">Đang tải...</p>
+  if (isLoading) return <p className="py-16 text-center text-slate-500">{t('Đang tải...')}</p>
   if (!user) {
     const redirect = encodeURIComponent(location.pathname + location.search)
     return <Navigate to={`/dang-nhap?redirect=${redirect}`} replace />

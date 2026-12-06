@@ -8,8 +8,8 @@ import {
   type ArgumentsHost,
   type ExceptionFilter,
 } from '@nestjs/common';
-import type { Response } from 'express';
 import { QueryFailedError } from 'typeorm';
+import { sendHttpError } from './http-exception.filter.js';
 
 // SQL Server error numbers we turn into friendly HTTP errors
 const DUPLICATE_KEY = [2627, 2601]; // UNIQUE constraint / unique index
@@ -22,10 +22,9 @@ export class SqlExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(SqlExceptionFilter.name);
 
   catch(exception: QueryFailedError, host: ArgumentsHost): void {
-    const response = host.switchToHttp().getResponse<Response>();
-    const httpError = this.toHttpException(exception);
-    // Same body as NestJS's own errors: { message, error, statusCode }
-    response.status(httpError.getStatus()).json(httpError.getResponse());
+    // Same body as NestJS's own errors: { message, error, statusCode },
+    // translated to English when the client asks for it
+    sendHttpError(host, this.toHttpException(exception));
   }
 
   private toHttpException(exception: QueryFailedError): HttpException {

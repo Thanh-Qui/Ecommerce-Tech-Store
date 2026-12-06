@@ -1,15 +1,17 @@
+import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import ErrorBox from '../components/ErrorBox.tsx'
 import OrderStatusBadge from '../components/OrderStatusBadge.tsx'
 import { ApiError } from '../lib/api.ts'
-import { formatPrice } from '../lib/format.ts'
-import { ACTION_LABELS, formatDateTime, NEXT_STATUSES, PAYMENT_LABELS } from '../lib/order-status.ts'
+import { formatDateTime, formatPrice } from '../lib/format.ts'
+import { ACTION_LABELS, NEXT_STATUSES, PAYMENT_LABELS } from '../lib/order-status.ts'
 import type { OrderStatus } from '../lib/types.ts'
 import NotFoundPage from '../pages/NotFoundPage.tsx'
 import { useAdminOrder, useChangeOrderStatus } from './admin-orders.ts'
 
 // /admin/don-hang/:code
 export default function AdminOrderDetailPage() {
+  const { t } = useTranslation()
   const { code = '' } = useParams()
   const { data: order, isPending, isError, error, refetch } = useAdminOrder(code)
   const changeStatus = useChangeOrderStatus(code)
@@ -21,7 +23,7 @@ export default function AdminOrderDetailPage() {
   }
 
   function moveTo(next: OrderStatus) {
-    if (next === 'cancelled' && !window.confirm(`Huỷ đơn ${code}? Tồn kho sẽ được trả lại.`)) return
+    if (next === 'cancelled' && !window.confirm(t('Huỷ đơn {{code}}? Tồn kho sẽ được trả lại.', { code }))) return
     changeStatus.mutate(next)
   }
 
@@ -30,16 +32,19 @@ export default function AdminOrderDetailPage() {
   return (
     <section className="space-y-4">
       <Link to="/admin/don-hang" className="text-sm text-brand-600 hover:underline">
-        ‹ Danh sách đơn hàng
+        ‹ {t('Danh sách đơn hàng')}
       </Link>
 
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-4 shadow-sm">
         <div>
           <h1 className="text-xl font-bold">
-            Đơn <span className="font-mono">{order.code}</span>
+            {t('Đơn')} <span className="font-mono">{order.code}</span>
           </h1>
           <p className="text-sm text-slate-500">
-            Đặt lúc {formatDateTime(order.createdAt)} · cập nhật {formatDateTime(order.updatedAt)}
+            {t('Đặt lúc {{created}} · cập nhật {{updated}}', {
+              created: formatDateTime(order.createdAt),
+              updated: formatDateTime(order.updatedAt),
+            })}
           </p>
         </div>
         <OrderStatusBadge status={order.status} />
@@ -59,28 +64,34 @@ export default function AdminOrderDetailPage() {
                 : 'bg-brand-600 hover:bg-brand-700 text-white'
             }`}
           >
-            {ACTION_LABELS[next]}
+            {t(ACTION_LABELS[next])}
           </button>
         ))}
-        {nextStatuses.length === 0 && <p className="text-sm text-slate-500">Đơn đã kết thúc, không đổi trạng thái được nữa.</p>}
+        {nextStatuses.length === 0 && (
+          <p className="text-sm text-slate-500">{t('Đơn đã kết thúc, không đổi trạng thái được nữa.')}</p>
+        )}
       </div>
       {changeStatus.isError && <ErrorBox error={changeStatus.error} />}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-xl bg-white p-4 text-sm shadow-sm">
-          <h2 className="mb-2 font-semibold">Khách đặt</h2>
+          <h2 className="mb-2 font-semibold">{t('Khách đặt')}</h2>
           <p>{order.user.fullName}</p>
           <p className="text-slate-500">{order.user.email}</p>
           {order.user.phone && <p className="text-slate-500">{order.user.phone}</p>}
         </div>
         <div className="rounded-xl bg-white p-4 text-sm shadow-sm">
-          <h2 className="mb-2 font-semibold">Giao hàng</h2>
+          <h2 className="mb-2 font-semibold">{t('Giao hàng')}</h2>
           <p>
             {order.shippingName} - {order.shippingPhone}
           </p>
           <p className="text-slate-500">{order.shippingAddress}</p>
-          <p className="mt-2">{PAYMENT_LABELS[order.paymentMethod]}</p>
-          {order.note && <p className="mt-1 italic text-slate-500">Ghi chú: {order.note}</p>}
+          <p className="mt-2">{t(PAYMENT_LABELS[order.paymentMethod])}</p>
+          {order.note && (
+            <p className="mt-1 italic text-slate-500">
+              {t('Ghi chú:')} {order.note}
+            </p>
+          )}
         </div>
       </div>
 
@@ -88,10 +99,10 @@ export default function AdminOrderDetailPage() {
         <table className="w-full text-sm">
           <thead className="text-left text-slate-500">
             <tr>
-              <th className="py-2">Sản phẩm</th>
-              <th className="py-2 text-right">Đơn giá</th>
-              <th className="py-2 text-right">SL</th>
-              <th className="py-2 text-right">Thành tiền</th>
+              <th className="py-2">{t('Sản phẩm')}</th>
+              <th className="py-2 text-right">{t('Đơn giá')}</th>
+              <th className="py-2 text-right">{t('SL')}</th>
+              <th className="py-2 text-right">{t('Thành tiền')}</th>
             </tr>
           </thead>
           <tbody>
@@ -110,16 +121,16 @@ export default function AdminOrderDetailPage() {
           <tfoot className="text-right">
             <tr className="border-t border-slate-200">
               <td colSpan={3} className="pt-2">
-                Tạm tính
+                {t('Tạm tính')}
               </td>
               <td className="pt-2">{formatPrice(order.subtotal)}</td>
             </tr>
             <tr>
-              <td colSpan={3}>Phí giao hàng</td>
+              <td colSpan={3}>{t('Phí giao hàng')}</td>
               <td>{formatPrice(order.shippingFee)}</td>
             </tr>
             <tr className="font-bold">
-              <td colSpan={3}>Tổng cộng</td>
+              <td colSpan={3}>{t('Tổng cộng')}</td>
               <td className="text-red-600">{formatPrice(order.total)}</td>
             </tr>
           </tfoot>

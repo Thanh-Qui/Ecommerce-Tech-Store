@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router'
 import { useAuth } from '../auth/auth-context.ts'
 import { useCart } from '../cart/cart-context.ts'
 import FormErrors from '../components/FormErrors.tsx'
 import { ApiError } from '../lib/api.ts'
 import { formatPrice } from '../lib/format.ts'
+import { tk } from '../i18n/index.ts'
 import { useCreateOrder } from '../lib/orders.ts'
 import { FREE_SHIPPING_FROM, shippingFeeFor } from '../lib/shipping.ts'
 import type { PaymentMethod } from '../lib/types.ts'
@@ -12,12 +14,14 @@ import type { PaymentMethod } from '../lib/types.ts'
 const INPUT = 'mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-brand-600'
 
 const PAYMENT_OPTIONS: { value: PaymentMethod; label: string; hint: string }[] = [
-  { value: 'cod', label: 'Thanh toán khi nhận hàng (COD)', hint: 'Trả tiền mặt cho nhân viên giao hàng' },
-  { value: 'bank_transfer', label: 'Chuyển khoản ngân hàng', hint: 'Thông tin tài khoản hiện sau khi đặt hàng' },
+  { value: 'cod', label: tk('Thanh toán khi nhận hàng (COD)'), hint: tk('Trả tiền mặt cho nhân viên giao hàng') },
+  { value: 'bank_transfer', label: tk('Chuyển khoản ngân hàng'), hint: tk('Thông tin tài khoản hiện sau khi đặt hàng') },
 ]
 
+// label and hint are translation keys: render them with t(...)
 // Behind <RequireAuth> in App.tsx: user is always set here
 export default function CheckoutPage() {
+  const { t } = useTranslation()
   const { user } = useAuth()
   const { items, subtotal, clear } = useCart()
   const createOrder = useCreateOrder()
@@ -40,9 +44,9 @@ export default function CheckoutPage() {
   if (items.length === 0) {
     return (
       <section className="mx-auto max-w-lg rounded-2xl bg-white p-6 text-center shadow-sm">
-        <h1 className="text-xl font-bold">Giỏ hàng trống</h1>
+        <h1 className="text-xl font-bold">{t('Giỏ hàng trống')}</h1>
         <Link to="/san-pham" className="mt-4 inline-block text-brand-600 underline">
-          Tiếp tục mua sắm
+          {t('Tiếp tục mua sắm')}
         </Link>
       </section>
     )
@@ -71,7 +75,7 @@ export default function CheckoutPage() {
         setErrors(error.messages)
         setStockProblem(error.status === 409)
       } else {
-        setErrors(['Có lỗi xảy ra, vui lòng thử lại'])
+        setErrors([t('Có lỗi xảy ra, vui lòng thử lại')])
       }
     }
   }
@@ -79,22 +83,22 @@ export default function CheckoutPage() {
   return (
     <form onSubmit={handleSubmit} noValidate className="grid gap-6 lg:grid-cols-[1fr_360px]">
       <section className="space-y-4 rounded-2xl bg-white p-6 shadow-sm">
-        <h1 className="text-xl font-bold">Thông tin giao hàng</h1>
+        <h1 className="text-xl font-bold">{t('Thông tin giao hàng')}</h1>
         <FormErrors messages={errors} />
         {stockProblem && (
           <p className="text-sm">
-            Sản phẩm vừa hết hoặc không đủ số lượng.{' '}
+            {t('Sản phẩm vừa hết hoặc không đủ số lượng.')}{' '}
             <Link to="/gio-hang" className="font-medium text-brand-600 underline">
-              Sửa giỏ hàng
+              {t('Sửa giỏ hàng')}
             </Link>
           </p>
         )}
         <label className="block text-sm">
-          Họ tên người nhận
+          {t('Họ tên người nhận')}
           <input value={form.shippingName} onChange={update('shippingName')} className={INPUT} autoComplete="name" />
         </label>
         <label className="block text-sm">
-          Số điện thoại
+          {t('Số điện thoại')}
           <input
             type="tel"
             value={form.shippingPhone}
@@ -105,23 +109,23 @@ export default function CheckoutPage() {
           />
         </label>
         <label className="block text-sm">
-          Địa chỉ nhận hàng
+          {t('Địa chỉ nhận hàng')}
           <textarea
             value={form.shippingAddress}
             onChange={update('shippingAddress')}
             rows={2}
             className={INPUT}
             autoComplete="street-address"
-            placeholder="Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành"
+            placeholder={t('Số nhà, đường, phường/xã, quận/huyện, tỉnh/thành')}
           />
         </label>
         <label className="block text-sm">
-          Ghi chú (không bắt buộc)
-          <input value={form.note} onChange={update('note')} className={INPUT} placeholder="Giao giờ hành chính..." />
+          {t('Ghi chú (không bắt buộc)')}
+          <input value={form.note} onChange={update('note')} className={INPUT} placeholder={t('Giao giờ hành chính...')} />
         </label>
 
         <fieldset className="space-y-2">
-          <legend className="text-sm font-medium">Phương thức thanh toán</legend>
+          <legend className="text-sm font-medium">{t('Phương thức thanh toán')}</legend>
           {PAYMENT_OPTIONS.map((option) => (
             <label
               key={option.value}
@@ -137,8 +141,8 @@ export default function CheckoutPage() {
                 onChange={update('paymentMethod')}
               />
               <span>
-                <span className="font-medium">{option.label}</span>
-                <span className="block text-slate-500">{option.hint}</span>
+                <span className="font-medium">{t(option.label)}</span>
+                <span className="block text-slate-500">{t(option.hint)}</span>
               </span>
             </label>
           ))}
@@ -146,7 +150,7 @@ export default function CheckoutPage() {
       </section>
 
       <aside className="h-fit space-y-3 rounded-2xl bg-white p-6 shadow-sm">
-        <h2 className="font-bold">Đơn hàng ({items.length} sản phẩm)</h2>
+        <h2 className="font-bold">{t('Đơn hàng ({{n}} sản phẩm)', { n: items.length })}</h2>
         <ul className="divide-y divide-slate-100 text-sm">
           {items.map((item) => (
             <li key={item.variantId} className="flex justify-between gap-3 py-2">
@@ -162,18 +166,20 @@ export default function CheckoutPage() {
         </ul>
         <dl className="space-y-1 border-t border-slate-200 pt-3 text-sm">
           <div className="flex justify-between">
-            <dt>Tạm tính</dt>
+            <dt>{t('Tạm tính')}</dt>
             <dd>{formatPrice(subtotal)}</dd>
           </div>
           <div className="flex justify-between">
-            <dt>Phí giao hàng</dt>
-            <dd>{shippingFee === 0 ? 'Miễn phí' : formatPrice(shippingFee)}</dd>
+            <dt>{t('Phí giao hàng')}</dt>
+            <dd>{shippingFee === 0 ? t('Miễn phí') : formatPrice(shippingFee)}</dd>
           </div>
           {shippingFee > 0 && (
-            <p className="text-xs text-slate-500">Miễn phí giao hàng cho đơn từ {formatPrice(FREE_SHIPPING_FROM)}</p>
+            <p className="text-xs text-slate-500">
+              {t('Miễn phí giao hàng cho đơn từ {{price}}', { price: formatPrice(FREE_SHIPPING_FROM) })}
+            </p>
           )}
           <div className="flex justify-between pt-2 text-base font-bold">
-            <dt>Tổng cộng</dt>
+            <dt>{t('Tổng cộng')}</dt>
             <dd className="text-red-600">{formatPrice(subtotal + shippingFee)}</dd>
           </div>
         </dl>
@@ -182,9 +188,9 @@ export default function CheckoutPage() {
           disabled={createOrder.isPending}
           className="w-full rounded-lg bg-red-600 py-3 font-semibold text-white hover:bg-red-700 disabled:opacity-50"
         >
-          {createOrder.isPending ? 'Đang đặt hàng...' : 'Đặt hàng'}
+          {createOrder.isPending ? t('Đang đặt hàng...') : t('Đặt hàng')}
         </button>
-        <p className="text-xs text-slate-500">Giá và tồn kho được kiểm tra lại khi đặt hàng.</p>
+        <p className="text-xs text-slate-500">{t('Giá và tồn kho được kiểm tra lại khi đặt hàng.')}</p>
       </aside>
     </form>
   )

@@ -1,31 +1,36 @@
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import ErrorBox from '../components/ErrorBox.tsx'
 import HomeBanner from '../components/HomeBanner.tsx'
 import ProductGrid from '../components/ProductGrid.tsx'
-import { useCategories, useProducts } from '../lib/queries.ts'
+import { useBanners, useCategories, useProducts } from '../lib/queries.ts'
 import type { Category } from '../lib/types.ts'
 import { ReturnIcon, ShieldIcon, TruckIcon } from '../components/Icons.tsx'
 import { formatPrice } from '../lib/format.ts'
 import { FREE_SHIPPING_FROM } from '../lib/shipping.ts'
+import { tk } from '../i18n/index.ts'
 
 // The three promises shown under the banner (the shipping text follows the real rule)
 const PROMISES = [
-  { icon: ShieldIcon, title: 'Chính hãng 100%', text: 'Bảo hành theo nhà sản xuất' },
-  {
-    icon: TruckIcon,
-    title: 'Giao hàng nhanh',
-    text: `Miễn phí cho đơn từ ${formatPrice(FREE_SHIPPING_FROM)}`,
-  },
-  { icon: ReturnIcon, title: 'Đổi trả 30 ngày', text: 'Lỗi là đổi, không phiền hà' },
+  { icon: ShieldIcon, title: tk('Chính hãng 100%'), text: tk('Bảo hành theo nhà sản xuất') },
+  { icon: TruckIcon, title: tk('Giao hàng nhanh'), text: tk('Miễn phí cho đơn từ {{price}}') },
+  { icon: ReturnIcon, title: tk('Đổi trả 30 ngày'), text: tk('Lỗi là đổi, không phiền hà') },
 ]
 
 export default function HomePage() {
+  const { t } = useTranslation()
+  const banners = useBanners()
   const featured = useProducts({ featured: true, limit: 8 })
   const categories = useCategories()
 
   return (
     <div className="space-y-8">
-      <HomeBanner categories={categories.data ?? []} slides={featured.data?.items.slice(0, 4) ?? []} />
+      <HomeBanner
+        categories={categories.data ?? []}
+        // A failed banner request falls back to the featured products, like "no banner"
+        banners={banners.isError ? [] : banners.data}
+        products={featured.data?.items ?? []}
+      />
 
       <section className="grid gap-3 sm:grid-cols-3">
         {PROMISES.map(({ icon: Icon, title, text }) => (
@@ -34,15 +39,15 @@ export default function HomePage() {
               <Icon className="size-6" />
             </span>
             <div>
-              <p className="text-sm font-semibold text-slate-900">{title}</p>
-              <p className="text-xs text-slate-500">{text}</p>
+              <p className="text-sm font-semibold text-slate-900">{t(title)}</p>
+              <p className="text-xs text-slate-500">{t(text, { price: formatPrice(FREE_SHIPPING_FROM) })}</p>
             </div>
           </div>
         ))}
       </section>
 
       <section>
-        <h2 className="mb-4 text-xl font-bold">Sản phẩm nổi bật</h2>
+        <h2 className="mb-4 text-xl font-bold">{t('Sản phẩm nổi bật')}</h2>
         {featured.isError ? (
           <ErrorBox error={featured.error} onRetry={() => featured.refetch()} />
         ) : (
@@ -60,6 +65,7 @@ export default function HomePage() {
 
 // A separate component because hooks (useProducts) cannot be called inside a loop
 function CategorySection({ category }: { category: Category }) {
+  const { t } = useTranslation()
   const { data, isPending, isError, error, refetch } = useProducts({
     category: category.slug,
     limit: 4,
@@ -68,9 +74,9 @@ function CategorySection({ category }: { category: Category }) {
   return (
     <section>
       <div className="mb-4 flex items-baseline justify-between">
-        <h2 className="text-xl font-bold">{category.name}</h2>
+        <h2 className="text-xl font-bold">{t(category.name)}</h2>
         <Link to={`/san-pham?category=${category.slug}`} className="text-sm text-brand-600 hover:underline">
-          Xem tất cả{data ? ` ${data.total} sản phẩm` : ''}
+          {data ? t('Xem tất cả {{n}} sản phẩm', { n: data.total }) : t('Xem tất cả')}
         </Link>
       </div>
       {isError ? (

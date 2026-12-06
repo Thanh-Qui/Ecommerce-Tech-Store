@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/auth-context.ts'
 import FormErrors from '../components/FormErrors.tsx'
@@ -8,6 +9,7 @@ import { safeRedirect } from '../lib/redirect.ts'
 const INPUT = 'mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-brand-600'
 
 export default function RegisterPage() {
+  const { t } = useTranslation()
   const { user, register } = useAuth()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -26,7 +28,7 @@ export default function RegisterPage() {
     event.preventDefault()
     // The API does not know about "confirm": that check belongs to the form
     if (form.password !== form.confirm) {
-      setErrors(['Mật khẩu nhập lại không khớp'])
+      setErrors([t('Mật khẩu nhập lại không khớp')])
       return
     }
     setErrors([])
@@ -41,7 +43,7 @@ export default function RegisterPage() {
       })
       navigate(redirect, { replace: true })
     } catch (error) {
-      setErrors(error instanceof ApiError ? error.messages : ['Có lỗi xảy ra, vui lòng thử lại'])
+      setErrors(error instanceof ApiError ? error.messages : [t('Có lỗi xảy ra, vui lòng thử lại')])
     } finally {
       setSubmitting(false)
     }
@@ -49,11 +51,11 @@ export default function RegisterPage() {
 
   return (
     <section className="mx-auto max-w-sm rounded-2xl bg-white p-6 shadow-sm">
-      <h1 className="text-xl font-bold">Đăng ký tài khoản</h1>
+      <h1 className="text-xl font-bold">{t('Đăng ký tài khoản')}</h1>
       <form onSubmit={handleSubmit} noValidate className="mt-4 space-y-4">
         <FormErrors messages={errors} />
         <label className="block text-sm">
-          Họ tên
+          {t('Họ tên')}
           <input value={form.fullName} onChange={update('fullName')} className={INPUT} autoComplete="name" />
         </label>
         <label className="block text-sm">
@@ -61,11 +63,11 @@ export default function RegisterPage() {
           <input type="email" value={form.email} onChange={update('email')} className={INPUT} autoComplete="email" />
         </label>
         <label className="block text-sm">
-          Số điện thoại (không bắt buộc)
+          {t('Số điện thoại (không bắt buộc)')}
           <input type="tel" value={form.phone} onChange={update('phone')} className={INPUT} autoComplete="tel" />
         </label>
         <label className="block text-sm">
-          Mật khẩu (ít nhất 8 ký tự, có chữ và số)
+          {t('Mật khẩu (ít nhất 8 ký tự, có chữ và số)')}
           <input
             type="password"
             value={form.password}
@@ -75,7 +77,7 @@ export default function RegisterPage() {
           />
         </label>
         <label className="block text-sm">
-          Nhập lại mật khẩu
+          {t('Nhập lại mật khẩu')}
           <input
             type="password"
             value={form.confirm}
@@ -89,13 +91,13 @@ export default function RegisterPage() {
           disabled={submitting}
           className="w-full rounded-lg bg-brand-600 py-2 font-semibold hover:bg-brand-700 disabled:opacity-50 text-white"
         >
-          {submitting ? 'Đang tạo tài khoản...' : 'Đăng ký'}
+          {submitting ? t('Đang tạo tài khoản...') : t('Đăng ký')}
         </button>
       </form>
       <p className="mt-4 text-center text-sm text-slate-500">
-        Đã có tài khoản?{' '}
+        {t('Đã có tài khoản?')}{' '}
         <Link to={`/dang-nhap?redirect=${encodeURIComponent(redirect)}`} className="text-brand-600 underline">
-          Đăng nhập
+          {t('Đăng nhập')}
         </Link>
       </p>
     </section>

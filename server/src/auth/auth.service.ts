@@ -6,6 +6,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 import type { User } from '../users/user.entity.js';
+import { UploadsService } from '../uploads/uploads.service.js';
 import { UsersService } from '../users/users.service.js';
 import type { AuthResponse } from './dto/auth-response.dto.js';
 import type { LoginDto } from './dto/login.dto.js';
@@ -17,6 +18,7 @@ export class AuthService {
   constructor(
     private readonly usersService: UsersService,
     private readonly jwtService: JwtService,
+    private readonly uploads: UploadsService,
   ) {}
 
   async register(dto: RegisterDto): Promise<AuthResponse> {
@@ -62,6 +64,27 @@ export class AuthService {
     if (!user || !user.isActive) {
       throw new UnauthorizedException('Tài khoản không còn hoạt động');
     }
+    return user;
+  }
+
+  // Replace the profile picture: save the new file, point the user to it, delete the old file
+  async updateAvatar(userId: string, file: Express.Multer.File): Promise<User> {
+    const user = await this.getProfile(userId);
+    const url = await this.uploads.save(file, 'avatars');
+    await this.usersService.setAvatar(userId, url);
+    await this.uploads.remove(user.avatarUrl);
+    // Change the entity itself, never return a copy like { ...user }: a plain object loses
+    // the User class, so ClassSerializerInterceptor would no longer hide passwordHash
+    user.avatarUrl = url;
+    return user;
+  }
+
+  async removeAvatar(userId: string): Promise<User> {
+    const user = await this.getProfile(userId);
+    const oldUrl = user.avatarUrl;
+    await this.usersService.setAvatar(userId, null);
+    await this.uploads.remove(oldUrl);
+    user.avatarUrl = null;
     return user;
   }
 

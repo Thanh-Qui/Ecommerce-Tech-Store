@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { formatPrice } from '../lib/format.ts'
 import type { ProductListItem } from '../lib/types.ts'
@@ -5,6 +6,7 @@ import type { ProductListItem } from '../lib/types.ts'
 type Props = { product: ProductListItem }
 
 export default function ProductCard({ product }: Props) {
+  const { t } = useTranslation()
   const onSale = product.listPrice > product.fromPrice
   // Rounded discount, e.g. 5% for 37.990.000 -> 35.990.000
   const discount = onSale
@@ -27,12 +29,12 @@ export default function ProductCard({ product }: Props) {
         )}
         {discount > 0 && (
           <span className="absolute left-2 top-2 rounded-full bg-red-600 px-2 py-0.5 text-xs font-semibold text-white shadow">
-            Giảm {discount}%
+            {t('Giảm {{n}}%', { n: discount })}
           </span>
         )}
         {!product.inStock && (
           <span className="absolute inset-x-0 bottom-0 bg-slate-800/80 py-1 text-center text-xs font-medium text-white">
-            Hết hàng
+            {t('Hết hàng')}
           </span>
         )}
       </div>

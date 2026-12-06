@@ -1,12 +1,16 @@
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/auth-context.ts'
 import { useCart } from '../cart/cart-context.ts'
 import { useCategories } from '../lib/queries.ts'
+import Avatar from './Avatar.tsx'
 import CategoryIcon from './CategoryIcon.tsx'
 import { BoltIcon, CartIcon, LogoutIcon, SearchIcon, UserIcon } from './Icons.tsx'
+import LanguageSwitcher from './LanguageSwitcher.tsx'
 
 export default function Header() {
+  const { t } = useTranslation()
   const { user, logout } = useAuth()
   const { totalQuantity } = useCart()
   // Cached by TanStack Query: other components asking for categories reuse this result
@@ -53,13 +57,14 @@ export default function Header() {
               type="search"
               value={keyword}
               onChange={(event) => setKeyword(event.target.value)}
-              placeholder="Bạn tìm gì hôm nay? Ví dụ: iPhone, laptop gaming..."
-              aria-label="Tìm sản phẩm"
+              placeholder={t('Bạn tìm gì hôm nay? Ví dụ: iPhone, laptop gaming...')}
+              aria-label={t('Tìm sản phẩm')}
               className="w-full rounded-xl bg-white py-2.5 pl-10 pr-4 text-sm text-slate-800 outline-none ring-white/40 transition placeholder:text-slate-400 focus:ring-4"
             />
           </form>
 
           <div className="ml-auto flex items-center gap-1 text-sm font-medium">
+            <LanguageSwitcher />
             {user ? (
               <>
                 {user.role === 'admin' && (
@@ -67,30 +72,30 @@ export default function Header() {
                     to="/admin"
                     className="rounded-xl bg-white px-3 py-1.5 text-xs font-semibold text-brand-600 hover:bg-brand-50"
                   >
-                    Quản trị
+                    {t('Quản trị')}
                   </Link>
                 )}
-                <Link to="/tai-khoan" title="Tài khoản của tôi" className={barButton}>
-                  <UserIcon />
+                <Link to="/tai-khoan" title={t('Tài khoản của tôi')} className={barButton}>
+                  <Avatar user={user} className="size-7 text-xs ring-2 ring-white/60" />
                   <span className="hidden max-w-36 truncate md:inline">{user.fullName}</span>
                 </Link>
-                <button type="button" onClick={logout} title="Đăng xuất" className={barButton}>
+                <button type="button" onClick={logout} title={t('Đăng xuất')} className={barButton}>
                   <LogoutIcon />
-                  <span className="sr-only">Đăng xuất</span>
+                  <span className="sr-only">{t('Đăng xuất')}</span>
                 </button>
               </>
             ) : (
               <Link to="/dang-nhap" className={barButton}>
                 <UserIcon />
-                <span>Đăng nhập</span>
+                <span>{t('Đăng nhập')}</span>
               </Link>
             )}
             <Link to="/gio-hang" className={`relative ${barButton}`}>
               <CartIcon />
-              <span className="hidden sm:inline">Giỏ hàng</span>
+              <span className="hidden sm:inline">{t('Giỏ hàng')}</span>
               {totalQuantity > 0 && (
                 <span
-                  aria-label={`${totalQuantity} sản phẩm trong giỏ`}
+                  aria-label={t('{{n}} sản phẩm trong giỏ', { n: totalQuantity })}
                   className="absolute -top-0.5 left-6 grid min-w-5 place-items-center rounded-full bg-white px-1 text-[11px] font-bold leading-5 text-brand-600 ring-2 ring-brand-600"
                 >
                   {totalQuantity}
@@ -104,7 +109,7 @@ export default function Header() {
       <nav className="border-b border-slate-200 bg-white">
         <div className="no-scrollbar mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 text-sm">
           <Link to="/san-pham" className={navItem(activeCategory === null)}>
-            Tất cả sản phẩm
+            {t('Tất cả sản phẩm')}
           </Link>
           {categories.map((category) => (
             <Link
@@ -113,7 +118,7 @@ export default function Header() {
               className={navItem(activeCategory === category.slug)}
             >
               <CategoryIcon slug={category.slug} className="size-4" />
-              {category.name}
+              {t(category.name)}
             </Link>
           ))}
         </div>

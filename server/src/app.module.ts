@@ -9,6 +9,10 @@ import { ProductsModule } from './products/products.module.js';
 import { UsersModule } from './users/users.module.js';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
 import { SqlExceptionFilter } from './common/filters/sql-exception.filter.js';
+import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
+import { UploadsModule } from './uploads/uploads.module.js';
+import { BannersModule } from './banners/banners.module.js';
+import { ChatModule } from './chat/chat.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { AuthGuard } from './auth/guards/auth.guard.js';
 import { RolesGuard } from './auth/guards/roles.guard.js';
@@ -59,6 +63,9 @@ import { ReportsModule } from './reports/reports.module.js';
     AuthModule,
     OrdersModule,
     ReportsModule,
+    UploadsModule,
+    BannersModule,
+    ChatModule,
   ],
   controllers: [AppController],
   providers: [
@@ -67,6 +74,8 @@ import { ReportsModule } from './reports/reports.module.js';
       provide: APP_FILTER,
       useClass: SqlExceptionFilter,
     },
+    // Every HttpException, in Vietnamese or English (Accept-Language)
+    { provide: APP_FILTER, useClass: HttpExceptionFilter },
     // App-wide interceptor: runs class-transformer on every response,
     // so fields marked @Exclude() (passwordHash) never leave the server
     { provide: APP_INTERCEPTOR, useClass: ClassSerializerInterceptor },

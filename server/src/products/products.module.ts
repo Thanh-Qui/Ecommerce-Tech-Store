@@ -21,5 +21,7 @@ import { ProductsService } from './products.service.js';
     AdminImagesController,
   ],
   providers: [ProductsService, AdminProductsService, AdminImagesService],
+  // The chatbot searches products through the same service as the shop
+  exports: [ProductsService],
 })
 export class ProductsModule {}
