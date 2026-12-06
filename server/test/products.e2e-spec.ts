@@ -37,7 +37,8 @@ describe('Product entities (e2e)', () => {
     expect(product?.category.slug).toBe('dien-thoai');
     expect(product?.brand.slug).toBe('apple');
     expect(product?.variants).toHaveLength(4);
-    expect(product?.images).toHaveLength(3);
+    // 1 real photo (Wikimedia Commons) + 3 drawn illustrations, see database/seed.sql
+    expect(product?.images).toHaveLength(4);
     // Transformers: JSON text -> object, DECIMAL -> number
     expect(product?.specs?.chip).toBe('Apple A19 Pro');
     expect(typeof product?.variants[0]?.price).toBe('number');
