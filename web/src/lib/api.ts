@@ -1,6 +1,8 @@
 // One place for every call to the NestJS API.
 // In development Vite forwards /api to localhost:3000 (vite.config.ts);
 // in Docker nginx does the same (nginx.conf). So the browser only ever sees /api/v1.
+import i18n, { currentLanguage } from '../i18n/index.ts'
+
 const BASE_URL = '/api/v1'
 
 // Login token storage key (written by AuthProvider after login)
@@ -45,12 +47,12 @@ type RequestOptions = {
 
 // Fallback text when the server did not send a message (or did not answer at all)
 function defaultMessage(status: number): string {
-  if (status === 0) return 'Không kết nối được máy chủ, vui lòng thử lại'
-  if (status === 401) return 'Bạn cần đăng nhập'
-  if (status === 403) return 'Bạn không có quyền thực hiện thao tác này'
-  if (status === 404) return 'Không tìm thấy dữ liệu'
-  if (status >= 500) return 'Máy chủ đang gặp sự cố, vui lòng thử lại sau'
-  return `Có lỗi xảy ra (mã ${status})`
+  if (status === 0) return i18n.t('Không kết nối được máy chủ, vui lòng thử lại')
+  if (status === 401) return i18n.t('Bạn cần đăng nhập')
+  if (status === 403) return i18n.t('Bạn không có quyền thực hiện thao tác này')
+  if (status === 404) return i18n.t('Không tìm thấy dữ liệu')
+  if (status >= 500) return i18n.t('Máy chủ đang gặp sự cố, vui lòng thử lại sau')
+  return i18n.t('Có lỗi xảy ra (mã {{status}})', { status })
 }
 
 function toMessages(body: NestErrorBody | null, status: number): string[] {
@@ -71,7 +73,8 @@ export async function api<T>(path: string, options: RequestOptions = {}): Promis
     }
   }
 
-  const headers: Record<string, string> = { Accept: 'application/json' }
+  // Accept-Language: the API writes its error messages in the same language as the page
+  const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': currentLanguage() }
   // FormData (file upload) is sent as multipart/form-data: the browser writes that
   // Content-Type itself, with the boundary between parts. Everything else is JSON.
   const isForm = body instanceof FormData

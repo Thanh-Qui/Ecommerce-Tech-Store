@@ -1,12 +1,15 @@
+import { tk } from '../i18n/index.ts'
 import type { OrderStatus, PaymentMethod } from './types.ts'
+
+// Labels below are translation keys: render them with t(STATUS_LABELS[status])
 
 // What the customer reads for each status stored in Orders.status
 export const STATUS_LABELS: Record<OrderStatus, string> = {
-  pending: 'Chờ xác nhận',
-  confirmed: 'Đã xác nhận',
-  shipping: 'Đang giao',
-  completed: 'Hoàn thành',
-  cancelled: 'Đã huỷ',
+  pending: tk('Chờ xác nhận'),
+  confirmed: tk('Đã xác nhận'),
+  shipping: tk('Đang giao'),
+  completed: tk('Hoàn thành'),
+  cancelled: tk('Đã huỷ'),
 }
 
 // Tailwind colors of the status badge
@@ -31,24 +34,17 @@ export const NEXT_STATUSES: Record<OrderStatus, OrderStatus[]> = {
 // Text of the admin button that moves an order TO this status
 export const ACTION_LABELS: Record<OrderStatus, string> = {
   pending: '',
-  confirmed: 'Xác nhận đơn',
-  shipping: 'Bắt đầu giao hàng',
-  completed: 'Đã giao xong',
-  cancelled: 'Huỷ đơn',
+  confirmed: tk('Xác nhận đơn'),
+  shipping: tk('Bắt đầu giao hàng'),
+  completed: tk('Đã giao xong'),
+  cancelled: tk('Huỷ đơn'),
 }
 
 export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
-  cod: 'Thanh toán khi nhận hàng',
-  bank_transfer: 'Chuyển khoản',
+  cod: tk('Thanh toán khi nhận hàng'),
+  bank_transfer: tk('Chuyển khoản'),
 }
 
-// "2026-11-12T00:20:00Z" (UTC, as stored) -> "07:20 12/11/2026" (in the browser's time zone)
-export function formatDateTime(iso: string): string {
-  return new Date(iso).toLocaleString('vi-VN', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
+// "2026-11-12T00:20:00Z" (UTC, as stored) -> "07:20 12/11/2026" (in the browser's time zone).
+// Same helper as lib/format.ts (follows the chosen language), kept here so existing imports work.
+export { formatDateTime } from './format.ts'

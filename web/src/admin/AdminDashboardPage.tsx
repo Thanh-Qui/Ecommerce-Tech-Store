@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import ErrorBox from '../components/ErrorBox.tsx'
 import OrderStatusBadge from '../components/OrderStatusBadge.tsx'
-import { formatPrice } from '../lib/format.ts'
+import { formatNumber, formatPrice } from '../lib/format.ts'
 import { STATUS_LABELS } from '../lib/order-status.ts'
 import type { OrderStatus } from '../lib/types.ts'
 import { lastDays, useReportSummary, useRevenueByDay, useTopProducts, type DayRange } from './admin-reports.ts'
@@ -14,6 +15,7 @@ const STATUSES = Object.keys(STATUS_LABELS) as OrderStatus[]
 
 // /admin: key figures, revenue per day, best sellers for a range of days
 export default function AdminDashboardPage() {
+  const { t } = useTranslation()
   const [range, setRange] = useState<DayRange>(() => lastDays(30))
   const summary = useReportSummary(range)
   const revenue = useRevenueByDay(range)
@@ -25,17 +27,17 @@ export default function AdminDashboardPage() {
 
   const cards = summary.data
     ? [
-        { label: 'Doanh thu', value: formatPrice(summary.data.revenue) },
-        { label: 'Đơn hoàn thành', value: summary.data.completedOrders.toLocaleString('vi-VN') },
-        { label: 'Giá trị trung bình / đơn', value: formatPrice(summary.data.averageOrderValue) },
-        { label: 'Sản phẩm đã bán', value: summary.data.itemsSold.toLocaleString('vi-VN') },
+        { label: t('Doanh thu'), value: formatPrice(summary.data.revenue) },
+        { label: t('Đơn hoàn thành'), value: formatNumber(summary.data.completedOrders) },
+        { label: t('Giá trị trung bình / đơn'), value: formatPrice(summary.data.averageOrderValue) },
+        { label: t('Sản phẩm đã bán'), value: formatNumber(summary.data.itemsSold) },
       ]
     : []
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-xl font-bold">Tổng quan</h1>
+        <h1 className="text-xl font-bold">{t('Tổng quan')}</h1>
         <div className="flex flex-wrap items-end gap-2 text-sm">
           {PRESETS.map((days) => (
             <button
@@ -44,11 +46,11 @@ export default function AdminDashboardPage() {
               onClick={() => setRange(lastDays(days))}
               className="rounded-lg bg-white px-3 py-2 hover:bg-slate-200"
             >
-              {days} ngày
+              {t('{{days}} ngày', { days })}
             </button>
           ))}
           <label>
-            Từ ngày
+            {t('Từ ngày')}
             <input
               type="date"
               value={range.from}
@@ -58,7 +60,7 @@ export default function AdminDashboardPage() {
             />
           </label>
           <label>
-            Đến ngày
+            {t('Đến ngày')}
             <input
               type="date"
               value={range.to}
@@ -85,7 +87,7 @@ export default function AdminDashboardPage() {
 
       {summary.data && (
         <div className="flex flex-wrap items-center gap-3 rounded-xl bg-white p-4 text-sm shadow-sm">
-          <span className="text-slate-500">Đơn theo trạng thái:</span>
+          <span className="text-slate-500">{t('Đơn theo trạng thái:')}</span>
           {STATUSES.map((status) => (
             <Link key={status} to={`/admin/don-hang?status=${status}`} className="flex items-center gap-1">
               <OrderStatusBadge status={status} />
@@ -96,25 +98,25 @@ export default function AdminDashboardPage() {
       )}
 
       <section className="rounded-xl bg-white p-4 shadow-sm">
-        <h2 className="mb-3 font-semibold">Doanh thu theo ngày (đơn hoàn thành)</h2>
+        <h2 className="mb-3 font-semibold">{t('Doanh thu theo ngày (đơn hoàn thành)')}</h2>
         {revenue.isPending && <div className="h-72 animate-pulse rounded-lg bg-slate-100" />}
         {revenue.data && hasRevenue && <RevenueChart data={revenue.data} />}
         {revenue.data && summary.data && !hasRevenue && (
-          <p className="py-16 text-center text-slate-500">Chưa có đơn hoàn thành trong khoảng thời gian này.</p>
+          <p className="py-16 text-center text-slate-500">{t('Chưa có đơn hoàn thành trong khoảng thời gian này.')}</p>
         )}
       </section>
 
       <section className="rounded-xl bg-white p-4 shadow-sm">
-        <h2 className="mb-3 font-semibold">Sản phẩm bán chạy</h2>
-        {top.data && top.data.length === 0 && <p className="py-6 text-center text-slate-500">Chưa có dữ liệu.</p>}
+        <h2 className="mb-3 font-semibold">{t('Sản phẩm bán chạy')}</h2>
+        {top.data && top.data.length === 0 && <p className="py-6 text-center text-slate-500">{t('Chưa có dữ liệu.')}</p>}
         {top.data && top.data.length > 0 && (
           <table className="w-full text-sm">
             <thead className="text-left text-slate-500">
               <tr>
                 <th className="py-2">#</th>
-                <th className="py-2">Sản phẩm</th>
-                <th className="py-2 text-right">Đã bán</th>
-                <th className="py-2 text-right">Doanh thu</th>
+                <th className="py-2">{t('Sản phẩm')}</th>
+                <th className="py-2 text-right">{t('Đã bán')}</th>
+                <th className="py-2 text-right">{t('Doanh thu')}</th>
               </tr>
             </thead>
             <tbody>

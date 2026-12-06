@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import { Link, useSearchParams } from 'react-router'
 import ErrorBox from '../components/ErrorBox.tsx'
 import OrderStatusBadge from '../components/OrderStatusBadge.tsx'
@@ -8,6 +9,7 @@ import { ORDERS_PAGE_SIZE, useMyOrders } from '../lib/orders.ts'
 
 // /tai-khoan/don-hang?page=2 (behind <RequireAuth>)
 export default function OrderHistoryPage() {
+  const { t } = useTranslation()
   const [searchParams, setSearchParams] = useSearchParams()
   const page = Math.max(1, Number(searchParams.get('page')) || 1)
   const { data, isPending, isError, error, refetch, isPlaceholderData } = useMyOrders(page)
@@ -15,9 +17,9 @@ export default function OrderHistoryPage() {
   return (
     <section className="mx-auto max-w-3xl">
       <div className="mb-4 flex items-baseline justify-between">
-        <h1 className="text-xl font-bold">Đơn hàng của tôi</h1>
+        <h1 className="text-xl font-bold">{t('Đơn hàng của tôi')}</h1>
         <Link to="/tai-khoan" className="text-sm text-brand-600 hover:underline">
-          ‹ Tài khoản
+          ‹ {t('Tài khoản')}
         </Link>
       </div>
 
@@ -26,9 +28,9 @@ export default function OrderHistoryPage() {
 
       {data && data.total === 0 && (
         <div className="rounded-2xl bg-white p-8 text-center shadow-sm">
-          <p className="text-slate-500">Bạn chưa có đơn hàng nào.</p>
+          <p className="text-slate-500">{t('Bạn chưa có đơn hàng nào.')}</p>
           <Link to="/san-pham" className="mt-3 inline-block text-brand-600 underline">
-            Bắt đầu mua sắm
+            {t('Bắt đầu mua sắm')}
           </Link>
         </div>
       )}

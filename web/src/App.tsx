@@ -1,5 +1,8 @@
 import { lazy, Suspense } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Route, Routes } from 'react-router'
+import AdminBannerFormPage from './admin/AdminBannerFormPage.tsx'
+import AdminBannerListPage from './admin/AdminBannerListPage.tsx'
 import AdminLayout from './admin/AdminLayout.tsx'
 import AdminOrderDetailPage from './admin/AdminOrderDetailPage.tsx'
 import AdminOrderListPage from './admin/AdminOrderListPage.tsx'
@@ -12,6 +15,7 @@ import Layout from './components/Layout.tsx'
 import AccountPage from './pages/AccountPage.tsx'
 import CartPage from './pages/CartPage.tsx'
 import CheckoutPage from './pages/CheckoutPage.tsx'
+import CreditsPage from './pages/CreditsPage.tsx'
 import HomePage from './pages/HomePage.tsx'
 import LoginPage from './pages/LoginPage.tsx'
 import NotFoundPage from './pages/NotFoundPage.tsx'
@@ -78,6 +82,7 @@ export default function App() {
             </RequireAuth>
           }
         />
+        <Route path="nguon-anh" element={<CreditsPage />} />
         {/* "*" matches any URL not listed above */}
         <Route path="*" element={<NotFoundPage />} />
       </Route>
@@ -95,7 +100,7 @@ export default function App() {
           index
           element={
             // Shown while the dashboard file downloads
-            <Suspense fallback={<p className="text-slate-500">Đang tải...</p>}>
+            <Suspense fallback={<LoadingText />}>
               <AdminDashboardPage />
             </Suspense>
           }
@@ -105,7 +110,16 @@ export default function App() {
         <Route path="san-pham/:id" element={<AdminProductEditPage />} />
         <Route path="don-hang" element={<AdminOrderListPage />} />
         <Route path="don-hang/:code" element={<AdminOrderDetailPage />} />
+        <Route path="banner" element={<AdminBannerListPage />} />
+        <Route path="banner/moi" element={<AdminBannerFormPage />} />
+        <Route path="banner/:id" element={<AdminBannerFormPage />} />
       </Route>
     </Routes>
   )
+}
+
+// Shown while a lazily loaded page downloads
+function LoadingText() {
+  const { t } = useTranslation()
+  return <p className="text-slate-500">{t('Đang tải...')}</p>
 }

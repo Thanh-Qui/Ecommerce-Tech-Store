@@ -1,34 +1,37 @@
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useParams } from 'react-router'
 import { maxQuantity, useCart } from '../cart/cart-context.ts'
 import ErrorBox from '../components/ErrorBox.tsx'
+import { tk } from '../i18n/index.ts'
 import { ApiError } from '../lib/api.ts'
+import { usePhotoCredits } from '../lib/credits.ts'
 import { formatPrice } from '../lib/format.ts'
 import { useProduct } from '../lib/queries.ts'
 import type { ProductDetail, ProductVariant } from '../lib/types.ts'
 import NotFoundPage from './NotFoundPage.tsx'
 
-// Vietnamese labels for the keys stored in Products.specs (JSON)
+// Labels for the keys stored in Products.specs (JSON), translated when rendered
 const SPEC_LABELS: Record<string, string> = {
-  screen: 'Màn hình',
+  screen: tk('Màn hình'),
   chip: 'Chip',
   cpu: 'CPU',
-  gpu: 'Card đồ hoạ',
+  gpu: tk('Card đồ hoạ'),
   ram: 'RAM',
-  storage: 'Bộ nhớ',
-  rearCamera: 'Camera sau',
-  frontCamera: 'Camera trước',
-  battery: 'Pin',
-  capacity: 'Dung lượng',
-  charging: 'Sạc',
-  power: 'Công suất',
-  port: 'Cổng',
-  ports: 'Cổng kết nối',
-  connection: 'Kết nối',
-  standard: 'Chuẩn',
-  type: 'Loại',
-  os: 'Hệ điều hành',
-  weight: 'Trọng lượng',
+  storage: tk('Bộ nhớ'),
+  rearCamera: tk('Camera sau'),
+  frontCamera: tk('Camera trước'),
+  battery: tk('Pin'),
+  capacity: tk('Dung lượng'),
+  charging: tk('Sạc'),
+  power: tk('Công suất'),
+  port: tk('Cổng'),
+  ports: tk('Cổng kết nối'),
+  connection: tk('Kết nối'),
+  standard: tk('Chuẩn'),
+  type: tk('Loại'),
+  os: tk('Hệ điều hành'),
+  weight: tk('Trọng lượng'),
 }
 
 // Price the customer pays for a variant
@@ -57,6 +60,8 @@ export default function ProductDetailPage() {
 }
 
 function ProductView({ product }: { product: ProductDetail }) {
+  const { t } = useTranslation()
+  const { data: credits } = usePhotoCredits()
   const { variants } = product
   // Start with the cheapest variant that is in stock (variants come sorted by price)
   const [selectedId, setSelectedId] = useState(
@@ -71,6 +76,8 @@ function ProductView({ product }: { product: ProductDetail }) {
   const colors = unique(variants.map((v) => v.color))
   const storages = unique(variants.map((v) => v.storage))
   const images = product.images.length > 0 ? product.images.map((image) => image.url) : [product.thumbnailUrl ?? '']
+  // Credit line under the big image when it is a Commons photo
+  const photoCredit = credits?.find((credit) => credit.file === images[imageIndex])
 
   // Keep the other option when possible: pick "Bạc" while on 512GB -> "512GB - Bạc" if it exists
   function choose(change: { color?: string; storage?: string }) {
@@ -100,7 +107,7 @@ function ProductView({ product }: { product: ProductDetail }) {
       },
       quantity,
     )
-    setAddedMessage(`Đã thêm vào giỏ (đang có ${inCart} sản phẩm này)`)
+    setAddedMessage(t('Đã thêm vào giỏ (đang có {{n}} sản phẩm này)', { n: inCart }))
   }
 
   const optionClass = (active: boolean) =>
@@ -110,11 +117,11 @@ function ProductView({ product }: { product: ProductDetail }) {
     <div className="space-y-8">
       <nav className="text-sm text-slate-500">
         <Link to="/" className="hover:underline">
-          Trang chủ
+          {t('Trang chủ')}
         </Link>{' '}
         /{' '}
         <Link to={`/san-pham?category=${product.category.slug}`} className="hover:underline">
-          {product.category.name}
+          {t(product.category.name)}
         </Link>{' '}
         / <span className="text-slate-700">{product.name}</span>
       </nav>
@@ -126,6 +133,19 @@ function ProductView({ product }: { product: ProductDetail }) {
             alt={product.name}
             className="aspect-square w-full rounded-xl bg-slate-100 object-cover"
           />
+          {/* Photos from Wikimedia Commons: their licenses ask us to name the author */}
+          {photoCredit && (
+            <p className="mt-1.5 text-right text-[11px] text-slate-400">
+              {t('Ảnh')}:{' '}
+              <a href={photoCredit.sourceUrl} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                {photoCredit.author} / Wikimedia Commons
+              </a>
+              ,{' '}
+              <a href={photoCredit.licenseUrl} target="_blank" rel="noopener noreferrer" className="hover:underline">
+                {photoCredit.license}
+              </a>
+            </p>
+          )}
           {images.length > 1 && (
             <div className="mt-3 flex gap-2">
               {images.map((url, index) => (
@@ -137,7 +157,7 @@ function ProductView({ product }: { product: ProductDetail }) {
                     index === imageIndex ? 'border-brand-600' : 'border-transparent'
                   }`}
                 >
-                  <img src={url} alt={`Ảnh ${index + 1}`} className="h-full w-full object-cover" />
+                  <img src={url} alt={t('Ảnh {{n}}', { n: index + 1 })} className="h-full w-full object-cover" />
                 </button>
               ))}
             </div>
@@ -162,7 +182,7 @@ function ProductView({ product }: { product: ProductDetail }) {
 
           {storages.length > 0 && (
             <div>
-              <p className="mb-2 text-sm font-medium">Phiên bản</p>
+              <p className="mb-2 text-sm font-medium">{t('Phiên bản')}</p>
               <div className="flex flex-wrap gap-2">
                 {storages.map((storage) => (
                   <button
@@ -180,7 +200,7 @@ function ProductView({ product }: { product: ProductDetail }) {
 
           {colors.length > 0 && (
             <div>
-              <p className="mb-2 text-sm font-medium">Màu sắc</p>
+              <p className="mb-2 text-sm font-medium">{t('Màu sắc')}</p>
               <div className="flex flex-wrap gap-2">
                 {colors.map((color) => (
                   <button
@@ -198,7 +218,7 @@ function ProductView({ product }: { product: ProductDetail }) {
 
           {selected && (
             <p className={`text-sm ${selected.stock > 0 ? 'text-emerald-700' : 'text-red-600'}`}>
-              {selected.stock > 0 ? `Còn ${selected.stock} sản phẩm` : 'Tạm hết hàng'}
+              {selected.stock > 0 ? t('Còn {{n}} sản phẩm', { n: selected.stock }) : t('Tạm hết hàng')}
             </p>
           )}
 
@@ -206,19 +226,19 @@ function ProductView({ product }: { product: ProductDetail }) {
             <div className="flex items-center rounded-lg border border-slate-300 bg-white">
               <button
                 type="button"
-                aria-label="Giảm số lượng"
+                aria-label={t('Giảm số lượng')}
                 className="px-3 py-2 disabled:opacity-40"
                 disabled={quantity <= 1}
                 onClick={() => setQuantity(quantity - 1)}
               >
                 −
               </button>
-              <span className="w-10 text-center" aria-label="Số lượng">
+              <span className="w-10 text-center" aria-label={t('Số lượng')}>
                 {quantity}
               </span>
               <button
                 type="button"
-                aria-label="Tăng số lượng"
+                aria-label={t('Tăng số lượng')}
                 className="px-3 py-2 disabled:opacity-40"
                 disabled={!selected || quantity >= maxQuantity(selected.stock)}
                 onClick={() => setQuantity(quantity + 1)}
@@ -232,14 +252,14 @@ function ProductView({ product }: { product: ProductDetail }) {
               onClick={handleAddToCart}
               className="rounded-lg bg-red-600 px-6 py-3 font-semibold text-white hover:bg-red-700 disabled:opacity-50"
             >
-              Thêm vào giỏ
+              {t('Thêm vào giỏ')}
             </button>
           </div>
           {addedMessage && (
             <p role="status" className="text-sm text-emerald-700">
               {addedMessage}.{' '}
               <Link to="/gio-hang" className="font-medium underline">
-                Xem giỏ hàng
+                {t('Xem giỏ hàng')}
               </Link>
             </p>
           )}
@@ -249,19 +269,19 @@ function ProductView({ product }: { product: ProductDetail }) {
       <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
         {product.description && (
           <section className="rounded-2xl bg-white p-4 shadow-sm md:p-6">
-            <h2 className="mb-3 text-lg font-bold">Đặc điểm nổi bật</h2>
+            <h2 className="mb-3 text-lg font-bold">{t('Đặc điểm nổi bật')}</h2>
             <Description text={product.description} />
           </section>
         )}
 
         {product.specs && (
           <section className="h-fit rounded-2xl bg-white p-4 shadow-sm md:p-6 lg:col-start-2">
-            <h2 className="mb-3 text-lg font-bold">Thông số kỹ thuật</h2>
+            <h2 className="mb-3 text-lg font-bold">{t('Thông số kỹ thuật')}</h2>
             <table className="w-full text-sm">
               <tbody>
                 {Object.entries(product.specs).map(([key, value]) => (
                   <tr key={key} className="border-b border-slate-100 odd:bg-slate-50 last:border-0">
-                    <th className="w-2/5 px-3 py-2.5 text-left font-normal text-slate-500">{SPEC_LABELS[key] ?? key}</th>
+                    <th className="w-2/5 px-3 py-2.5 text-left font-normal text-slate-500">{SPEC_LABELS[key] ? t(SPEC_LABELS[key]) : key}</th>
                     <td className="px-3 py-2.5">{value}</td>
                   </tr>
                 ))}

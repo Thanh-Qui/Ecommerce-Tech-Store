@@ -1,23 +1,30 @@
+import { useTranslation } from 'react-i18next'
 import { Link, NavLink, Outlet } from 'react-router'
 import { useAuth } from '../auth/auth-context.ts'
+import Avatar from '../components/Avatar.tsx'
 import {
   BoltIcon,
   BoxIcon,
   ChartIcon,
   LogoutIcon,
+  PhotoIcon,
   ReceiptIcon,
   StoreIcon,
 } from '../components/Icons.tsx'
+import LanguageSwitcher from '../components/LanguageSwitcher.tsx'
+import { tk } from '../i18n/index.ts'
 
 // Side menu of the admin area. NavLink adds the "active" style to the current page.
 const NAV = [
-  { to: '/admin', label: 'Tổng quan', icon: ChartIcon },
-  { to: '/admin/san-pham', label: 'Sản phẩm', icon: BoxIcon },
-  { to: '/admin/don-hang', label: 'Đơn hàng', icon: ReceiptIcon },
+  { to: '/admin', label: tk('Tổng quan'), icon: ChartIcon },
+  { to: '/admin/san-pham', label: tk('Sản phẩm'), icon: BoxIcon },
+  { to: '/admin/don-hang', label: tk('Đơn hàng'), icon: ReceiptIcon },
+  { to: '/admin/banner', label: tk('Banner'), icon: PhotoIcon },
 ]
 
 export default function AdminLayout() {
   const { user, logout } = useAuth()
+  const { t } = useTranslation()
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-100 text-slate-800">
@@ -30,27 +37,26 @@ export default function AdminLayout() {
             TechStore <span className="text-brand-400">Admin</span>
           </Link>
           <div className="flex items-center gap-1 text-sm">
+            <LanguageSwitcher />
             <Link
               to="/"
               className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-slate-300 hover:bg-slate-800 hover:text-white"
             >
               <StoreIcon className="size-4" />
-              <span className="hidden sm:inline">Về cửa hàng</span>
+              <span className="hidden sm:inline">{t('Về cửa hàng')}</span>
             </Link>
             <span className="hidden items-center gap-2 px-2 text-slate-300 md:flex">
-              <span className="grid size-7 place-items-center rounded-full bg-slate-700 text-xs font-semibold text-brand-400">
-                {user?.fullName.charAt(0).toUpperCase()}
-              </span>
+              {user && <Avatar user={user} className="size-7 text-xs" />}
               {user?.fullName}
             </span>
             <button
               type="button"
               onClick={logout}
-              title="Đăng xuất"
+              title={t('Đăng xuất')}
               className="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-slate-300 hover:bg-slate-800 hover:text-white"
             >
               <LogoutIcon className="size-4" />
-              <span className="hidden sm:inline">Đăng xuất</span>
+              <span className="hidden sm:inline">{t('Đăng xuất')}</span>
             </button>
           </div>
         </div>
@@ -59,7 +65,7 @@ export default function AdminLayout() {
       <div className="flex flex-1 flex-col md:flex-row">
         <nav className="flex gap-1 overflow-x-auto border-b border-slate-200 bg-white p-2 md:sticky md:top-14 md:h-[calc(100vh-3.5rem)] md:w-56 md:flex-col md:border-b-0 md:border-r md:p-4">
           <p className="mb-2 hidden px-3 text-xs font-semibold uppercase tracking-wider text-slate-400 md:block">
-            Quản lý
+            {t('Quản lý')}
           </p>
           {NAV.map(({ to, label, icon: Icon }) => (
             <NavLink
@@ -75,7 +81,8 @@ export default function AdminLayout() {
               }
             >
               <Icon className="size-[18px]" />
-              {label}
+              {/* context "list": "Sản phẩm" is "Products" here, "Product" in table headers */}
+              {t(label, { context: 'list' })}
             </NavLink>
           ))}
         </nav>

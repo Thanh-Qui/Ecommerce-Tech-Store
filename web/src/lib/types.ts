@@ -79,6 +79,7 @@ export type User = {
   role: 'customer' | 'admin'
   isActive: boolean
   createdAt: string
+  avatarUrl: string | null // e.g. /uploads/avatars/<uuid>.png, null = show the initial
 }
 
 // POST /auth/login and /auth/register
@@ -199,4 +200,36 @@ export type CreateOrderInput = {
   shippingAddress: string
   note?: string
   paymentMethod: PaymentMethod
+}
+
+// GET /banners (shop) and /admin/banners. The *En fields are used on the English page;
+// when they are empty the Vietnamese text is shown.
+export type Banner = {
+  id: number
+  title: string
+  titleEn: string | null
+  subtitle: string | null
+  subtitleEn: string | null
+  buttonText: string | null
+  buttonTextEn: string | null
+  imageUrl: string
+  linkUrl: string | null
+  showText: boolean // false: the picture already contains its own text
+  sortOrder: number
+  isActive: boolean
+  startsAt: string | null
+  endsAt: string | null
+  createdAt: string
+  updatedAt: string
+}
+
+// Body of POST /admin/banners and PATCH /admin/banners/:id
+export type BannerInput = Omit<Banner, 'id' | 'createdAt' | 'updatedAt'>
+
+// POST /chat
+export type ChatReply = {
+  reply: string
+  products?: ProductListItem[]
+  links?: { label: string; url: string }[]
+  suggestions?: string[]
 }

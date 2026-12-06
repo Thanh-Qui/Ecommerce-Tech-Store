@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
 import ErrorBox from '../components/ErrorBox.tsx'
 import FormErrors from '../components/FormErrors.tsx'
@@ -27,6 +28,7 @@ export default function AdminProductEditPage() {
 }
 
 function ProductEditor({ product }: { product: AdminProduct }) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const updateProduct = useUpdateProduct(product.id)
   const addVariant = useAddVariant(product.id)
@@ -48,7 +50,7 @@ function ProductEditor({ product }: { product: AdminProduct }) {
       await updateProduct.mutateAsync(toProductInput(form))
       setSaved(true)
     } catch (error) {
-      setFormErrors(error instanceof ApiError ? error.messages : ['Có lỗi xảy ra'])
+      setFormErrors(error instanceof ApiError ? error.messages : [t('Có lỗi xảy ra')])
     }
   }
 
@@ -59,18 +61,21 @@ function ProductEditor({ product }: { product: AdminProduct }) {
       await addVariant.mutateAsync(toVariantInput(newVariant))
       setNewVariant(EMPTY_VARIANT)
     } catch (error) {
-      setVariantErrors(error instanceof ApiError ? error.messages : ['Có lỗi xảy ra'])
+      setVariantErrors(error instanceof ApiError ? error.messages : [t('Có lỗi xảy ra')])
     }
   }
 
   async function handleDelete() {
-    if (!window.confirm(`Xoá hẳn "${product.name}"? Sản phẩm đã có người mua thì không xoá được, hãy ẩn nó.`)) return
+    const question = t('Xoá hẳn "{{name}}"? Sản phẩm đã có người mua thì không xoá được, hãy ẩn nó.', {
+      name: product.name,
+    })
+    if (!window.confirm(question)) return
     setDeleteError('')
     try {
       await deleteProduct.mutateAsync(product.id)
       navigate('/admin/san-pham', { replace: true })
     } catch (error) {
-      setDeleteError(error instanceof ApiError ? error.message : 'Có lỗi xảy ra')
+      setDeleteError(error instanceof ApiError ? error.message : t('Có lỗi xảy ra'))
     }
   }
 
@@ -81,17 +86,17 @@ function ProductEditor({ product }: { product: AdminProduct }) {
         <div className="flex gap-4 text-sm">
           {product.isActive && (
             <Link to={`/san-pham/${product.slug}`} className="text-brand-600 hover:underline">
-              Xem trên cửa hàng ↗
+              {t('Xem trên cửa hàng')} ↗
             </Link>
           )}
           <Link to="/admin/san-pham" className="text-brand-600 hover:underline">
-            ‹ Danh sách
+            ‹ {t('Danh sách')}
           </Link>
         </div>
       </div>
 
       <form onSubmit={saveProduct} noValidate className="space-y-4 rounded-xl bg-white p-4 shadow-sm">
-        <h2 className="font-semibold">Thông tin sản phẩm</h2>
+        <h2 className="font-semibold">{t('Thông tin sản phẩm')}</h2>
         <FormErrors messages={formErrors} />
         <ProductFields value={form} onChange={setForm} />
         <div className="flex items-center gap-3">
@@ -100,28 +105,28 @@ function ProductEditor({ product }: { product: AdminProduct }) {
             disabled={updateProduct.isPending}
             className="rounded-lg bg-brand-600 px-5 py-2 text-sm font-semibold hover:bg-brand-700 disabled:opacity-50 text-white"
           >
-            Lưu thông tin
+            {t('Lưu thông tin')}
           </button>
           {saved && (
             <span role="status" className="text-sm text-emerald-700">
-              Đã lưu
+              {t('Đã lưu')}
             </span>
           )}
         </div>
       </form>
 
       <section className="space-y-3 rounded-xl bg-white p-4 shadow-sm">
-        <h2 className="font-semibold">Phiên bản</h2>
+        <h2 className="font-semibold">{t('Phiên bản')}</h2>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="text-left text-slate-500">
               <tr>
                 <th className="p-2">SKU</th>
-                <th className="p-2">Tên</th>
-                <th className="p-2">Giá</th>
-                <th className="p-2">Giá KM</th>
-                <th className="p-2">Tồn kho</th>
-                <th className="p-2">Đang bán</th>
+                <th className="p-2">{t('Tên')}</th>
+                <th className="p-2">{t('Giá')}</th>
+                <th className="p-2">{t('Giá KM')}</th>
+                <th className="p-2">{t('Tồn kho')}</th>
+                <th className="p-2">{t('Đang bán')}</th>
                 <th className="p-2" />
               </tr>
             </thead>
@@ -134,7 +139,7 @@ function ProductEditor({ product }: { product: AdminProduct }) {
         </div>
 
         <form onSubmit={saveNewVariant} noValidate className="space-y-2 border-t border-slate-200 pt-3">
-          <h3 className="text-sm font-medium">Thêm phiên bản</h3>
+          <h3 className="text-sm font-medium">{t('Thêm phiên bản')}</h3>
           <FormErrors messages={variantErrors} />
           <VariantFields value={newVariant} onChange={setNewVariant} />
           <button
@@ -142,7 +147,7 @@ function ProductEditor({ product }: { product: AdminProduct }) {
             disabled={addVariant.isPending}
             className="rounded-lg border border-brand-600 px-4 py-1.5 text-sm font-medium text-brand-700 disabled:opacity-50"
           >
-            Thêm phiên bản
+            {t('Thêm phiên bản')}
           </button>
         </form>
       </section>
@@ -150,9 +155,9 @@ function ProductEditor({ product }: { product: AdminProduct }) {
       <ProductImages product={product} />
 
       <section className="rounded-xl border border-red-200 bg-white p-4">
-        <h2 className="font-semibold text-red-700">Xoá sản phẩm</h2>
+        <h2 className="font-semibold text-red-700">{t('Xoá sản phẩm')}</h2>
         <p className="mt-1 text-sm text-slate-500">
-          Chỉ xoá được sản phẩm chưa ai đặt mua. Muốn ngừng bán, bỏ chọn "Đang bán" ở trên.
+          {t('Chỉ xoá được sản phẩm chưa ai đặt mua. Muốn ngừng bán, bỏ chọn "Đang bán" ở trên.')}
         </p>
         {deleteError && (
           <p role="alert" className="mt-2 text-sm text-red-700">
@@ -164,7 +169,7 @@ function ProductEditor({ product }: { product: AdminProduct }) {
           onClick={handleDelete}
           className="mt-3 rounded-lg border border-red-300 px-4 py-1.5 text-sm text-red-600 hover:bg-red-50"
         >
-          Xoá sản phẩm
+          {t('Xoá sản phẩm')}
         </button>
       </section>
     </div>
