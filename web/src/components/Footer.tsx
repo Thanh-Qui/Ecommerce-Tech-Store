@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useCategories, useHealth } from '../lib/queries.ts'
-import { BoltIcon, MailIcon, PhoneIcon } from './Icons.tsx'
+import { MailIcon, PhoneIcon, ZapIcon } from 'lucide-react'
 import SocialLinks from './SocialLinks.tsx'
 
 // The Part 1 status check lives on as a small line in the footer
@@ -18,7 +18,7 @@ export default function Footer() {
         <div className="lg:col-span-2">
           <Link to="/" className="flex items-center gap-2 text-white">
             <span className="grid size-8 place-items-center rounded-lg bg-brand-600 text-white">
-              <BoltIcon className="size-4" fill="currentColor" />
+              <ZapIcon className="size-4" fill="currentColor" />
             </span>
             <span className="text-lg font-extrabold">TechStore</span>
           </Link>

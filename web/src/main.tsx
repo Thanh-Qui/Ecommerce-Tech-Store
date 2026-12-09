@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { LucideProvider } from 'lucide-react'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
@@ -37,7 +38,11 @@ createRoot(document.getElementById('root')!).render(
           <BrowserRouter>
             {/* Re-renders the whole app in the new language when the user switches */}
             <LanguageRoot>
-              <App />
+              {/* Default look of every lucide icon: 20px, slightly thinner lines than lucide's 2.
+                  A className such as "size-4" still overrides the size where needed. */}
+              <LucideProvider size={20} strokeWidth={1.8}>
+                <App />
+              </LucideProvider>
             </LanguageRoot>
           </BrowserRouter>
         </CartProvider>
