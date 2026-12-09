@@ -833,9 +833,11 @@ Các bảng từ khoá nằm ở `chat-words.ts`, câu trả lời hai thứ ti�
 
 #### 6d. Chống spam: rate limit
 
-Mỗi tin nhắn có thể là một lần gọi API tính tiền, nên route chat bị giới hạn bằng `@nestjs/throttler`: mặc định **20 tin/phút cho mỗi IP** (`CHAT_RATE_LIMIT`). Vượt quá thì trả 429 "Bạn nhắn hơi nhanh...".
+Mỗi tin nhắn có thể là một lần gọi API tính tiền, nên route chat bị giới hạn bằng một guard tự viết (`chat-rate-limit.guard.ts`): mặc định **20 tin/phút cho mỗi IP** (`CHAT_RATE_LIMIT`). Vượt quá thì trả 429 "Bạn nhắn hơi nhanh...".
 
-- Chỉ gắn cho chat: `ThrottlerModule` import trong `ChatModule`, `@UseGuards(ThrottlerGuard)` trên controller. Các API khác không bị ảnh hưởng.
+- Không dùng `@nestjs/throttler`: gói đó là CommonJS và `require()` `@nestjs/common` (bản 12 chỉ có ESM), nên trên Vercel server sập với `ERR_REQUIRE_ESM`.
+- Chỉ gắn cho chat: `ChatRateLimitGuard` khai báo trong `ChatModule`, `@UseGuards(ChatRateLimitGuard)` trên controller. Các API khác không bị ảnh hưởng.
+- Bộ đếm nằm trong bộ nhớ của từng instance, nên trên Vercel (nhiều instance) giới hạn chỉ gần đúng.
 - Chạy sau nginx thì `request.ip` là IP của nginx. Server đọc `X-Real-IP` **chỉ khi** request đến từ IP nội bộ (nginx). Khách gửi header giả từ ngoài vào thì bị bỏ qua.
 
 #### 6e. Đăng nhập không bắt buộc trên route `@Public`
