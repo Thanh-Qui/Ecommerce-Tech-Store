@@ -879,9 +879,70 @@ CHAT_RATE_LIMIT=20
 
 Mỗi tin nhắn khi bật AI là một lần gọi API **có tính tiền**. Test AI không gọi API thật: `chat-ai.service.spec.ts` dùng client giả, trả lại các lượt đã ghi sẵn (Claude gọi tool → server chạy tool → Claude trả lời).
 
+### 7. Icon bằng lucide-react, thông báo bằng sonner
+
+Hai mục đầu của [lộ trình tech stack](lo-trinh-tech-stack.md). Cài: `npm install lucide-react sonner` (trong `web/`).
+
+#### 7a. lucide-react: thư viện icon
+
+Trước đây `components/Icons.tsx` tự vẽ 30 icon SVG. Giờ dùng lucide (hơn 1.000 icon, cùng một phong cách):
+
+```tsx
+import { ShoppingCartIcon, XIcon } from 'lucide-react'
+
+<ShoppingCartIcon />                 // 20px, theo LucideProvider bên dưới
+<XIcon className="size-6" />         // class Tailwind vẫn đổi được kích thước
+```
+
+- **Dùng tên có hậu tố `Icon`** (`UserIcon`, `SettingsIcon`). Lucide xuất cả hai tên `User` và `UserIcon`. Tên có hậu tố không đụng với kiểu dữ liệu (`type User`), đọc JSX biết ngay là icon.
+- **Tree-shaking:** chỉ những icon được `import` mới vào file build. Import 27 icon thì bundle chỉ có 27 icon, không phải cả nghìn.
+- **Đặt mặc định một lần** bằng `LucideProvider` trong `main.tsx`, thay vì truyền `size`, `strokeWidth` ở từng chỗ:
+
+  ```tsx
+  <LucideProvider size={20} strokeWidth={1.8}>
+    <App />
+  </LucideProvider>
+  ```
+
+- **Accessibility:** icon không có `aria-label` thì lucide tự gắn `aria-hidden="true"`, trình đọc màn hình bỏ qua. Nút chỉ có icon (nút đóng chat) phải có `aria-label` ở **nút**, như code đang làm.
+- **Logo thương hiệu không có trong lucide** (bản 1.x đã bỏ hết, kể cả Facebook), vì logo thuộc bản quyền của các công ty đó. Messenger, Zalo, Facebook vẫn là SVG tự vẽ trong `components/BrandIcons.tsx`.
+- Kiểu dữ liệu: một icon là `LucideIcon`, props là `LucideProps`. Ví dụ bảng `ICONS` trong `CategoryIcon.tsx`: `Record<string, LucideIcon>`.
+
+#### 7b. sonner: thông báo dạng toast
+
+```tsx
+import { toast } from 'sonner'
+
+toast.success(t('Đã lưu cài đặt.'))
+toast.success(t('Đã thêm vào giỏ (đang có {{n}} sản phẩm này)', { n }), {
+  action: { label: t('Xem giỏ hàng'), onClick: () => void navigate('/gio-hang') },
+})
+```
+
+`<Toaster />` đặt **một lần** ở `main.tsx`, bên ngoài các trang. Gọi `toast()` ở đâu cũng hiện ở đó, kể cả ngay trước khi chuyển trang: xoá sản phẩm xong, `navigate()` về danh sách, toast "Đã xoá sản phẩm" vẫn hiện ở trang danh sách.
+
+**Quy tắc dùng trong TechStore:**
+
+| Trường hợp | Hiện ở đâu | Vì sao |
+|---|---|---|
+| Thao tác thành công (lưu, xoá, thêm vào giỏ, huỷ đơn) | **Toast** | Khách không cần cuộn tìm; tự biến mất |
+| Lỗi của một ô nhập hoặc một dòng (sai định dạng, SKU trùng) | **Ngay tại chỗ** (`FormErrors`, dòng đỏ dưới hàng) | Lỗi phải nằm cạnh thứ cần sửa; toast biến mất trước khi khách kịp sửa |
+
+Ví dụ `VariantRow.tsx`: lưu thành công → toast "Đã lưu `<mã SKU>`"; lỗi → dòng đỏ ngay dưới hàng đó.
+
+**Gắn toast vào mutation của TanStack Query:** truyền `onSuccess` lúc gọi `mutate`, không phải lúc tạo hook, vì nội dung thông báo phụ thuộc chỗ gọi:
+
+```tsx
+cancelOrder.mutate(code, { onSuccess: () => toast.success(t('Đã huỷ đơn {{code}}', { code })) })
+```
+
+**Vị trí:** góc trên bên phải (góc dưới đã có nút chat), dịch xuống dưới nút giỏ hàng (`offset`, `mobileOffset`) để toast "Đã thêm vào giỏ" không che đúng con số vừa tăng.
+
 ### Bài tập (tuỳ chọn)
 
 1. Thêm câu trả lời cho câu hỏi "giờ mở cửa" / "opening hours" vào chatbot. Viết test trong `chat.service.spec.ts` trước, chạy cho đỏ, rồi sửa `FAQ_WORDS` và `TEXTS` cho xanh.
 2. Thêm một chữ mới lên giao diện (ví dụ dòng "Hàng chính hãng" trên thẻ sản phẩm). Chạy `npm run i18n:check` để thấy nó báo thiếu, rồi thêm bản tiếng Anh vào `en/shop.json`.
 3. Vào Admin > Banner, tạo banner "Flash sale cuối tuần" với ngày kết thúc là 5 phút sau. Đợi 5 phút, tải lại trang chủ: banner phải tự biến mất. Đọc lại `findActive()` để hiểu vì sao.
 4. Gọi `PATCH /api/v1/admin/banners/<id>` với `startsAt` sau `endsAt` bằng Swagger (`/api/docs`). Lỗi 400 đến từ service hay từ `CHECK` trong database? Thử thêm header `Accept-Language: en`.
+5. Trang "Đặt hàng thành công" hiện chưa có toast. Thử thêm `toast.success` khi đặt hàng xong, rồi tự hỏi: trang đó đã báo thành công rõ ràng chưa? Khi nào **không nên** thêm toast? (Gợi ý: một thông báo nói hai lần là thừa.)
+6. Thay `toast.success` khi lưu Cài đặt bằng `toast.promise(update.mutateAsync(...), { loading, success, error })`. So sánh với cách hiện tại: lỗi nên hiện ở toast hay ở `FormErrors`?
