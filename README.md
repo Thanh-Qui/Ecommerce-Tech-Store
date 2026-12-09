@@ -192,7 +192,9 @@ Chi tiết đầy đủ trong **[CONTRIBUTING.md](CONTRIBUTING.md)**. Git hook t
 
 ## 9. Deploy (Vercel + Neon)
 
-Bản deploy được build từ nhánh **`feat/44-postgres-vercel`** (PostgreSQL). Nhánh `main` vẫn dùng SQL Server cho môi trường local, nên mỗi lần muốn cập nhật bản deploy thì merge `main` vào nhánh này rồi push.
+Bản deploy được build từ nhánh **`feat/44-postgres-vercel`** (PostgreSQL). Nhánh `main` vẫn dùng SQL Server cho môi trường local. **Không merge nhánh này vào `main`.**
+
+Hướng dẫn đầy đủ, gồm code, từng bước trên Vercel và các lỗi hay gặp: **[docs/deploy-vercel.md](docs/deploy-vercel.md)**. Tóm tắt:
 
 Repo được deploy thành **2 project Vercel**, cộng một database **Neon** (PostgreSQL miễn phí):
 
