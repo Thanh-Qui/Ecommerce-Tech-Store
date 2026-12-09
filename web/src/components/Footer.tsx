@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { useCategories, useHealth } from '../lib/queries.ts'
 import { BoltIcon, MailIcon, PhoneIcon } from './Icons.tsx'
+import SocialLinks from './SocialLinks.tsx'
 
 // The Part 1 status check lives on as a small line in the footer
 export default function Footer() {
@@ -50,6 +51,7 @@ export default function Footer() {
             <li className="flex items-center gap-2">
               <MailIcon className="size-4 text-brand-400" /> hotro@techstore.local
             </li>
+            <SocialLinks variant="footer" />
             <li>
               <Link to="/tai-khoan/don-hang" className="hover:text-brand-400">
                 {t('Tra cứu đơn hàng')}

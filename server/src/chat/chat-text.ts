@@ -136,3 +136,66 @@ function cut(text: string, match: RegExpExecArray): string {
     .replace(/\s+/g, ' ')
     .trim();
 }
+
+// Edit distance between two words: how many letters must be added, removed, changed or
+// swapped to turn one into the other ("samsnug" -> "samsung" = 1 swap).
+// Stops early and returns max + 1 once the distance is known to be larger than max.
+export function editDistance(a: string, b: string, max: number): number {
+  if (Math.abs(a.length - b.length) > max) return max + 1;
+  // rows[i][j] = distance between the first i letters of a and the first j letters of b
+  const rows: number[][] = [Array.from({ length: b.length + 1 }, (_, j) => j)];
+  for (let i = 1; i <= a.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      row[j] = Math.min(
+        rows[i - 1][j] + 1, // remove a letter
+        row[j - 1] + 1, // add a letter
+        rows[i - 1][j - 1] + cost, // change a letter
+      );
+      // two neighbouring letters swapped: "lpatop" -> "laptop"
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        row[j] = Math.min(row[j], rows[i - 2][j - 2] + 1);
+      }
+    }
+    if (Math.min(...row) > max) return max + 1;
+    rows.push(row);
+  }
+  return rows[a.length][b.length];
+}
+
+// Fix typing mistakes in a normalized message, using the words the bot knows:
+// "lapptop samsnug" -> "laptop samsung".
+// Short words (under 4 letters), words with digits (model names) and the words in `keep`
+// are never changed, and a word is only replaced when exactly one known word is close.
+export function fixTypos(
+  text: string,
+  vocabulary: ReadonlySet<string>,
+  keep: ReadonlySet<string>,
+): string {
+  return text.replace(/[a-z]+/g, (word) => {
+    if (word.length < 4 || vocabulary.has(word) || keep.has(word)) return word;
+    const max = word.length >= 7 ? 2 : 1;
+    let best: string[] = [];
+    let bestDistance = max + 1;
+    for (const known of vocabulary) {
+      if (known.length < 4) continue;
+      const distance = editDistance(word, known, max);
+      if (distance < bestDistance) {
+        best = [known];
+        bestDistance = distance;
+      } else if (distance === bestDistance && distance <= max) {
+        best.push(known);
+      }
+    }
+    return best.length === 1 ? best[0] : word;
+  });
+}
+
+// Order code inside a normalized message: "don ts261108k3p9qz the nao" -> "TS261108K3P9QZ"
+// (format of generateOrderCode: TS + yyMMdd + 6 letters/digits)
+export function findOrderCode(text: string): string | undefined {
+  return /(?<![a-z0-9])ts\d{6}[a-z0-9]{6}(?![a-z0-9])/
+    .exec(text)?.[0]
+    .toUpperCase();
+}

@@ -12,6 +12,11 @@ export function requestLang(request: Pick<Request, 'headers'>): Lang {
 
 // One Vietnamese message -> English. Unknown messages come back unchanged.
 export function translateMessage(message: string): string {
+  // Errors inside a list of objects come with their path in front:
+  // "history.0.role chỉ nhận: ..." -> translate "role chỉ nhận: ...", keep "history.0."
+  const nested = /^((?:[A-Za-z]+\.\d+\.)+)(.+)$/.exec(message);
+  if (nested) return nested[1] + translateMessage(nested[2]);
+
   const exact = EN_MESSAGES[message];
   if (exact) return exact;
   for (const [pattern, toEnglish] of EN_PATTERNS) {

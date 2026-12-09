@@ -761,6 +761,122 @@ Các bước xử lý một câu hỏi (`server/src/chat/`):
 
 Widget (`web/src/components/ChatWidget.tsx`): gợi ý bấm nhanh, thẻ sản phẩm bấm được, lịch sử chat lưu trong `sessionStorage` (chuyển trang vẫn còn, đóng tab thì mất).
 
+### 6. Chatbot thông minh (Claude + kịch bản) và nút Messenger/Zalo
+
+Nâng cấp mục 5. API vẫn là `POST /api/v1/chat`, nhưng body có thêm `history` (các lượt chat trước), nên bot hiểu câu hỏi nối tiếp như "có cái nào rẻ hơn không".
+
+**Cập nhật database:** có thêm bảng `Settings`, nên sau khi pull code về chạy `npm run db:reset` (tạo lại bảng và dữ liệu mẫu, mất dữ liệu cũ). Database trên Neon thì chạy câu `CREATE TABLE "Settings" (...)` ở cuối `database/schema.sql` trong Neon SQL editor, không mất dữ liệu.
+
+#### 6a. Hai bộ não, một cửa vào
+
+```
+ChatController  (@Public, giới hạn tốc độ, đọc token nếu có)
+  └─ ChatService            "mặt tiền": chọn bộ não
+       ├─ ChatAiService     Claude + tools: có ANTHROPIC_API_KEY thì dùng
+       └─ ChatRulesService  kịch bản: không có key, hoặc AI lỗi thì dùng
+            (cả hai đọc dữ liệu qua ChatCatalog → ProductsService, OrdersService)
+```
+
+```ts
+// server/src/chat/chat.service.ts (rút gọn)
+if (this.ai.enabled) {
+  try {
+    return await this.ai.answer(input);
+  } catch (error) {
+    this.logger.warn(`Claude could not answer, using the rules: ${describeAiError(error)}`);
+  }
+}
+return this.rules.answer(input);
+```
+
+- **Không có key thì shop vẫn chạy.** Máy teammate, CI, test e2e (`CHAT_AI: 'off'` trong `vitest.config.e2e.ts`) đều dùng kịch bản, không tốn tiền.
+- **AI lỗi** (hết hạn mức, mất mạng, key sai) thì khách vẫn nhận câu trả lời từ kịch bản, chỉ server ghi log cảnh báo.
+- Câu trả lời có `source: 'ai' | 'rules'` để biết bộ não nào đã trả lời.
+
+#### 6b. Claude trả lời bằng dữ liệu thật: tools
+
+Vấn đề ở mục 5 là AI có thể "bịa" giá. Cách chữa: **không đưa bảng giá vào prompt**, mà cho Claude 3 công cụ (`chat-ai.tools.ts`). Claude tự quyết định gọi công cụ nào, server chạy công cụ đó bằng service có sẵn, rồi gửi kết quả lại cho Claude:
+
+| Tool | Làm gì |
+|---|---|
+| `search_products` | Tìm theo từ khoá, danh mục, hãng, khoảng giá, cách sắp xếp |
+| `get_product_details` | Giá từng phiên bản, màu, tồn kho, thông số |
+| `get_my_orders` | Đơn hàng **của chính người đang chat** (khách chưa đăng nhập → `not_logged_in`) |
+
+Vòng lặp (`chat-ai.service.ts`), tối đa 6 vòng:
+
+```
+gửi câu hỏi + tools ──► Claude trả lời stop_reason = "tool_use"?
+        ▲                    │ có: chạy từng tool, gửi TẤT CẢ kết quả trong 1 tin nhắn
+        └────────────────────┘ không: lấy chữ trả lời, xong
+```
+
+- **Bảo mật:** `userId` lấy từ JWT phía server, **không** lấy từ tham số Claude gửi. Dù khách nhắn "xem đơn của user số 5", tool vẫn chỉ đọc đơn của chính họ. Tool cũng không trả địa chỉ, số điện thoại.
+- **Kiểm tra input của tool:** Claude có thể gửi sai kiểu. Sai thì trả `is_error: true` kèm lý do để Claude tự sửa, không ném lỗi 500.
+- **Thẻ sản phẩm:** prompt dặn Claude kết thúc bằng dòng `[[products: slug-a, slug-b]]`. Server cắt dòng này ra và chỉ hiện sản phẩm có thật (đã xuất hiện trong kết quả tool hoặc tìm thấy trong DB). Claude có gõ nhầm slug thì thẻ đó bị bỏ, không hiện thẻ hỏng.
+- **Lịch sử:** gửi tối đa 10 lượt gần nhất. Lượt của bot kèm `[products shown: ...]` để Claude biết "cái thứ 2" là cái nào.
+- **Cấu hình gọi API:** model mặc định `claude-opus-5-5` (đổi bằng `CHAT_AI_MODEL`), `thinking: adaptive`, `effort: 'low'` (câu hỏi bán hàng không cần suy nghĩ lâu), system prompt có `cache_control` để các lượt sau rẻ hơn, `timeout` 30 giây.
+
+#### 6c. Kịch bản cũng thông minh hơn
+
+`ChatRulesService` (đổi tên từ `ChatService` cũ) xử lý theo thứ tự:
+
+1. **Sửa lỗi gõ** (`fixTypos`): "lapptop gamming" → "laptop gaming". Dùng khoảng cách chỉnh sửa (đếm cả hai chữ đổi chỗ), chỉ với từ dài từ 4 chữ cái và chỉ khi có **đúng một** từ gần nhất, để không sửa bừa.
+2. **Mã đơn** (`TS` + 6 số + 6 ký tự): tra đơn nếu đã đăng nhập, chưa thì đưa link đăng nhập.
+3. **So sánh** "iphone 17 vs s25 ultra": giá, hãng, tồn kho, các thông số chung (nhãn tiếng Việt qua `SPEC_LABELS`), và "rẻ hơn bao nhiêu".
+4. **Hỏi đáp** như mục 5. Hỏi liên hệ/Zalo/Messenger thì kèm nút mạng xã hội.
+5. **Chi tiết** "cái thứ 2 còn màu nào", "iphone 17 pro thông số".
+6. **Câu nối tiếp** "rẻ hơn", "đắt hơn", "còn nữa không": lấy lại điều kiện tìm lần trước từ `history`, đổi khoảng giá, bỏ các sản phẩm đã hiện. Không còn gì trong cùng hãng/nhóm thì nới ra cả danh mục.
+7. **Tìm sản phẩm** như mục 5.
+
+Các bảng từ khoá nằm ở `chat-words.ts`, câu trả lời hai thứ tiếng ở `chat-texts.ts`.
+
+#### 6d. Chống spam: rate limit
+
+Mỗi tin nhắn có thể là một lần gọi API tính tiền, nên route chat bị giới hạn bằng `@nestjs/throttler`: mặc định **20 tin/phút cho mỗi IP** (`CHAT_RATE_LIMIT`). Vượt quá thì trả 429 "Bạn nhắn hơi nhanh...".
+
+- Chỉ gắn cho chat: `ThrottlerModule` import trong `ChatModule`, `@UseGuards(ThrottlerGuard)` trên controller. Các API khác không bị ảnh hưởng.
+- Chạy sau nginx thì `request.ip` là IP của nginx. Server đọc `X-Real-IP` **chỉ khi** request đến từ IP nội bộ (nginx). Khách gửi header giả từ ngoài vào thì bị bỏ qua.
+
+#### 6e. Đăng nhập không bắt buộc trên route `@Public`
+
+Chat cho khách vãng lai dùng, nhưng nếu đã đăng nhập thì tra được đơn. `AuthGuard` toàn cục bỏ qua route `@Public`, nên controller tự đọc token:
+
+```ts
+// server/src/chat/chat.controller.ts (rút gọn)
+private async optionalUserId(request: Request): Promise<string | undefined> {
+  const [type, token] = request.headers.authorization?.split(' ') ?? [];
+  if (type !== 'Bearer' || !token) return undefined;
+  try {
+    return (await this.jwtService.verifyAsync<JwtPayload>(token)).sub;
+  } catch {
+    return undefined; // bad or expired token: treat as a guest, never 401
+  }
+}
+```
+
+#### 6f. Nút Messenger / Zalo / Facebook
+
+Không làm bot trả lời trên Facebook (cần webhook, duyệt app, server public). Thay vào đó là **nút mở chat với nhân viên** trên chính app Messenger/Zalo:
+
+- Bảng `Settings(name, value)`: lưu dạng key/value, thêm cài đặt mới không cần sửa schema. Cột tên là `name` vì `key` là từ khoá của SQL Server, nơi bảng này được tạo lần đầu.
+- `GET /settings` (@Public) và `PATCH /admin/settings` (@Roles('admin')). DTO chỉ nhận link `http(s)://` hoặc chuỗi rỗng (`@ValidateIf(v => v !== '')` + `@IsUrl`). Chặn được link `javascript:...`, loại link chạy code khi khách bấm.
+- Trang **Admin > Cài đặt** (`/admin/cai-dat`) để nhập link. Ô nào trống thì nút đó ẩn.
+- `SocialLinks.tsx` hiện ở hai chỗ: dải "Gặp nhân viên:" trong khung chat và cột liên hệ ở footer. Link ngoài luôn có `target="_blank" rel="noopener noreferrer"`.
+
+#### 6g. Bật AI
+
+```powershell
+# .env ở thư mục gốc tech-store, cùng chỗ với DB_PASSWORD (KHÔNG commit file này)
+# Trên Vercel: Project Settings > Environment Variables
+ANTHROPIC_API_KEY=sk-ant-...   # tạo ở platform.claude.com; để trống = chỉ dùng kịch bản
+CHAT_AI_MODEL=                 # trống = claude-opus-5-5
+CHAT_AI=                       # đặt "off" để tắt AI dù có key
+CHAT_RATE_LIMIT=20
+```
+
+Mỗi tin nhắn khi bật AI là một lần gọi API **có tính tiền**. Test AI không gọi API thật: `chat-ai.service.spec.ts` dùng client giả, trả lại các lượt đã ghi sẵn (Claude gọi tool → server chạy tool → Claude trả lời).
+
 ### Bài tập (tuỳ chọn)
 
 1. Thêm câu trả lời cho câu hỏi "giờ mở cửa" / "opening hours" vào chatbot. Viết test trong `chat.service.spec.ts` trước, chạy cho đỏ, rồi sửa `FAQ_WORDS` và `TEXTS` cho xanh.

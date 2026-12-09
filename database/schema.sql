@@ -17,6 +17,7 @@
 -- =============================================================================
 
 -- Drop in reverse dependency order (children before the tables they reference)
+DROP TABLE IF EXISTS "Settings";
 DROP TABLE IF EXISTS "Banners";
 DROP TABLE IF EXISTS "OrderItems";
 DROP TABLE IF EXISTS "Orders";
@@ -220,4 +221,17 @@ CREATE TABLE "Banners" (
   "updatedAt"    TIMESTAMPTZ  NOT NULL DEFAULT now(),
   CONSTRAINT "PK_Banners" PRIMARY KEY (id),
   CONSTRAINT "CK_Banners_dates" CHECK ("startsAt" IS NULL OR "endsAt" IS NULL OR "endsAt" > "startsAt")
+);
+
+-- -----------------------------------------------------------------------------
+-- Settings: shop settings that admins change without a new release, e.g. the
+-- Messenger / Zalo / Facebook links of the chat widget and the footer.
+-- One row per setting (name -> value). The column is "name", not "key": "key" is a
+-- reserved word in SQL Server, where this table started.
+-- -----------------------------------------------------------------------------
+CREATE TABLE "Settings" (
+  name        VARCHAR(50)  NOT NULL,
+  value       VARCHAR(500) NOT NULL DEFAULT '',
+  "updatedAt" TIMESTAMPTZ  NOT NULL DEFAULT now(),
+  CONSTRAINT "PK_Settings" PRIMARY KEY (name)
 );
