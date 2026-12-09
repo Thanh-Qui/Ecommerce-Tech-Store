@@ -1,6 +1,7 @@
 import { ClassSerializerInterceptor, Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import pg from 'pg';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { BrandsModule } from './brands/brands.module.js';
@@ -36,6 +37,10 @@ import { ReportsModule } from './reports/reports.module.js';
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
         type: 'postgres',
+        // Hand TypeORM the driver instead of letting it require('pg') at runtime:
+        // Vercel only bundles packages it sees imported, so without this the
+        // deployed API fails with "Postgres package has not been found installed".
+        driver: pg,
         ...(config.get<string>('DATABASE_URL')
           ? { url: config.get<string>('DATABASE_URL') }
           : {
