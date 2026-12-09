@@ -41,6 +41,12 @@ import { ReportsModule } from './reports/reports.module.js';
         // Vercel only bundles packages it sees imported, so without this the
         // deployed API fails with "Postgres package has not been found installed".
         driver: pg,
+        // Give up on a connection attempt after 10 s instead of waiting forever,
+        // so an unreachable database shows up as an error in the logs
+        connectTimeoutMS: 10_000,
+        // Locally, keep retrying while the database container starts. On Vercel
+        // (which sets VERCEL=1) a request can't wait that long: fail fast and log why.
+        retryAttempts: config.get('VERCEL') ? 1 : 9,
         ...(config.get<string>('DATABASE_URL')
           ? { url: config.get<string>('DATABASE_URL') }
           : {
