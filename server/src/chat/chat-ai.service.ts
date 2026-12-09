@@ -1,4 +1,4 @@
-import Anthropic from '@anthropic-ai/sdk';
+import { Anthropic } from '@anthropic-ai/sdk';
 import { Inject, Injectable } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import { FREE_SHIPPING_FROM, SHIPPING_FEE } from '../orders/orders.service.js';
