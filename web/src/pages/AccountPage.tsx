@@ -2,9 +2,10 @@ import { useMutation } from '@tanstack/react-query'
 import { useRef, useState, type ChangeEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { toast } from 'sonner'
 import { useAuth } from '../auth/auth-context.ts'
 import Avatar from '../components/Avatar.tsx'
-import { CameraIcon, TrashIcon } from '../components/Icons.tsx'
+import { CameraIcon, Trash2Icon } from 'lucide-react'
 import { api } from '../lib/api.ts'
 import { formatDate } from '../lib/format.ts'
 import type { User } from '../lib/types.ts'
@@ -28,11 +29,17 @@ export default function AccountPage() {
       form.append('file', file)
       return api<User>('/auth/me/avatar', { method: 'POST', body: form })
     },
-    onSuccess: updateUser,
+    onSuccess: (user) => {
+      updateUser(user)
+      toast.success(t('Đã đổi ảnh đại diện'))
+    },
   })
   const remove = useMutation({
     mutationFn: () => api<User>('/auth/me/avatar', { method: 'DELETE' }),
-    onSuccess: updateUser,
+    onSuccess: (user) => {
+      updateUser(user)
+      toast.success(t('Đã xoá ảnh đại diện'))
+    },
   })
 
   if (!user) return null
@@ -94,7 +101,7 @@ export default function AccountPage() {
                 disabled={busy}
                 className="flex items-center gap-1 rounded-lg px-3 py-1.5 text-slate-500 hover:bg-red-50 hover:text-red-600 disabled:opacity-60"
               >
-                <TrashIcon className="size-4" />
+                <Trash2Icon className="size-4" />
                 {t('Xoá ảnh')}
               </button>
             )}

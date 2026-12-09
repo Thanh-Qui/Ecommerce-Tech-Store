@@ -1,6 +1,7 @@
 import { useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate, useParams } from 'react-router'
+import { toast } from 'sonner'
 import ErrorBox from '../components/ErrorBox.tsx'
 import FormErrors from '../components/FormErrors.tsx'
 import { ApiError } from '../lib/api.ts'
@@ -135,7 +136,12 @@ function BannerForm({ id, initial }: { id?: number; initial: FormValue }) {
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const input = toInput(value)
-    const done = { onSuccess: () => navigate('/admin/banner') }
+    const done = {
+      onSuccess: () => {
+        navigate('/admin/banner')
+        toast.success(t('Đã lưu banner'))
+      },
+    }
     if (id === undefined) create.mutate(input, done)
     else update.mutate({ id, input }, done)
   }
