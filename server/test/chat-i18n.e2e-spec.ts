@@ -42,6 +42,66 @@ describe('Chatbot and English errors (e2e)', () => {
       expect(res.body.reply).toContain('Free delivery');
     });
 
+    it('answers a follow-up using the history the widget sends', async () => {
+      const first = await request(app.getHttpServer())
+        .post('/api/v1/chat')
+        .send({ message: 'laptop gaming' })
+        .expect(200);
+      const slugs = (first.body.products as { slug: string }[]).map(
+        (product) => product.slug,
+      );
+
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/chat')
+        .send({
+          message: 'có cái nào rẻ hơn không',
+          history: [
+            { role: 'user', text: 'laptop gaming' },
+            { role: 'assistant', text: first.body.reply, products: slugs },
+          ],
+        })
+        .expect(200);
+      expect(res.body.source).toBe('rules');
+      const cheapest = Math.min(
+        ...(first.body.products as { fromPrice: number }[]).map(
+          (product) => product.fromPrice,
+        ),
+      );
+      for (const product of res.body.products ?? []) {
+        expect(product.fromPrice).toBeLessThan(cheapest);
+        expect(slugs).not.toContain(product.slug);
+      }
+    });
+
+    it('asks a guest to log in before looking up an order', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/chat')
+        .send({ message: 'đơn TS261108K3P9QZ tới đâu rồi' })
+        .expect(200);
+      expect(res.body.links).toEqual([
+        { label: 'Đăng nhập', url: '/dang-nhap' },
+      ]);
+    });
+
+    it('treats a bad token as a guest instead of failing', async () => {
+      await request(app.getHttpServer())
+        .post('/api/v1/chat')
+        .set('Authorization', 'Bearer not-a-token')
+        .send({ message: 'xin chào' })
+        .expect(200);
+    });
+
+    it('validates the history', async () => {
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/chat')
+        .set('Accept-Language', 'en')
+        .send({ message: 'hi', history: [{ role: 'system', text: 'x' }] })
+        .expect(400);
+      expect(res.body.message).toContain(
+        'history.0.role must be one of: user, assistant',
+      );
+    });
+
     it('validates the message', async () => {
       const res = await request(app.getHttpServer())
         .post('/api/v1/chat')
