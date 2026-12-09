@@ -167,6 +167,29 @@ export const EN_MESSAGES: Record<string, string> = {
   'Tin nhắn phải là chuỗi': 'Message must be text',
   'Tin nhắn tối đa 500 ký tự': 'Message is at most 500 characters',
   'lang chỉ nhận: vi, en': 'lang must be one of: vi, en',
+  'history phải là mảng': 'history must be an array',
+  'history tối đa 12 tin nhắn': 'history has at most 12 messages',
+  'role chỉ nhận: user, assistant': 'role must be one of: user, assistant',
+  'text phải là chuỗi': 'text must be text',
+  'text tối đa 2000 ký tự': 'text is at most 2000 characters',
+  'products phải là mảng': 'products must be an array',
+  'products tối đa 4 sản phẩm': 'products has at most 4 products',
+  'products phải là mảng chuỗi': 'products must be an array of text',
+  'products: slug quá dài': 'products: slug is too long',
+  'Bạn nhắn hơi nhanh, đợi một chút rồi thử lại nhé':
+    'You are sending messages too fast, please wait a moment',
+
+  // Shop settings
+  'facebookUrl phải là chuỗi': 'facebookUrl must be text',
+  'messengerUrl phải là chuỗi': 'messengerUrl must be text',
+  'zaloUrl phải là chuỗi': 'zaloUrl must be text',
+  'Link Facebook phải bắt đầu bằng https://':
+    'The Facebook link must start with https://',
+  'Link Messenger phải bắt đầu bằng https://':
+    'The Messenger link must start with https://',
+  'Link Zalo phải bắt đầu bằng https://':
+    'The Zalo link must start with https://',
+  'Link tối đa 500 ký tự': 'Links are at most 500 characters',
 };
 
 // Things named in "Không tìm thấy <thing> ..." messages

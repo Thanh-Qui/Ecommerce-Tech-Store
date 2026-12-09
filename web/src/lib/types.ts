@@ -230,6 +230,23 @@ export type BannerInput = Omit<Banner, 'id' | 'createdAt' | 'updatedAt'>
 export type ChatReply = {
   reply: string
   products?: ProductListItem[]
+  // url "/..." = a page of the shop, "https://..." = another site (Messenger, Zalo)
   links?: { label: string; url: string }[]
   suggestions?: string[]
+  // Who answered: Claude ('ai') or the built-in rules ('rules')
+  source?: 'ai' | 'rules'
+}
+
+// One earlier message sent back with a new one, so the bot understands follow-ups
+export type ChatTurn = {
+  role: 'user' | 'assistant'
+  text: string
+  products?: string[] // slugs of the product cards shown with a bot answer
+}
+
+// GET /api/v1/settings. An empty string = not set (the button is hidden)
+export type ShopSettings = {
+  facebookUrl: string
+  messengerUrl: string
+  zaloUrl: string
 }
