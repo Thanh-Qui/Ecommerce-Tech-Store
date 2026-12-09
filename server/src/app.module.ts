@@ -29,24 +29,22 @@ import { ReportsModule } from './reports/reports.module.js';
       envFilePath: ['.env', '../.env'],
     }),
 
-    // SQL Server connection, built from the config above
+    // PostgreSQL connection, built from the config above.
+    // On Vercel, the Neon integration sets DATABASE_URL (it already contains
+    // user, password, host and sslmode=require). Locally, the DB_* values are used.
     TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => ({
-        type: 'mssql',
-        host: config.getOrThrow<string>('DB_HOST'),
-        port: Number(config.get('DB_PORT', 1433)),
-        username: config.getOrThrow<string>('DB_USERNAME'),
-        password: config.getOrThrow<string>('DB_PASSWORD'),
-        database: config.getOrThrow<string>('DB_NAME'),
-        options: {
-          encrypt: true,
-          // Local SQL Server uses a self-signed certificate. Never trust it blindly in production.
-          trustServerCertificate: true,
-          // The database stores UTC (SYSUTCDATETIME()). TypeORM's default for SQL Server
-          // is local time, which would shift every date by the machine's UTC offset.
-          useUTC: true,
-        },
+        type: 'postgres',
+        ...(config.get<string>('DATABASE_URL')
+          ? { url: config.get<string>('DATABASE_URL') }
+          : {
+              host: config.getOrThrow<string>('DB_HOST'),
+              port: Number(config.get('DB_PORT', 5432)),
+              username: config.getOrThrow<string>('DB_USERNAME'),
+              password: config.getOrThrow<string>('DB_PASSWORD'),
+              database: config.getOrThrow<string>('DB_NAME'),
+            }),
         // Register every entity listed in TypeOrmModule.forFeature() automatically
         autoLoadEntities: true,
         // Create/alter tables to match entities on startup. Local learning only:

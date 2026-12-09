@@ -14,7 +14,7 @@ async function bootstrap() {
   // Global prefix and validation (shared with the e2e tests)
   configureApp(app);
 
-  // Run shutdown hooks (e.g. close the SQL Server connection) on Ctrl+C or SIGTERM
+  // Run shutdown hooks (e.g. close the PostgreSQL connection) on Ctrl+C or SIGTERM
   app.enableShutdownHooks();
 
   const config = app.get(ConfigService);
