@@ -88,7 +88,7 @@ Chỉ có **một** file `.env` ở thư mục gốc, dùng chung cho Docker (Po
 | --- | --- | --- |
 | `NODE_ENV` | `development` | `development` / `production` |
 | `PORT` | `3000` | Cổng của API |
-| `DATABASE_URL` | (trống) | Chuỗi kết nối đầy đủ, ví dụ của Neon khi deploy lên Render. Có giá trị thì các biến `DB_*` bên dưới bị bỏ qua |
+| `DATABASE_URL` | (trống) | Chuỗi kết nối đầy đủ, ví dụ của Neon khi deploy lên Vercel. Có giá trị thì các biến `DB_*` bên dưới bị bỏ qua |
 | `DB_HOST` | `localhost` | Máy chủ PostgreSQL. Khi API chạy trong Docker, tự đổi thành `postgres` |
 | `DB_PORT` | `5432` | Cổng PostgreSQL |
 | `DB_USERNAME` | `techstore` | Tài khoản PostgreSQL, cũng là tài khoản được tạo trong container |
@@ -162,7 +162,7 @@ tech-store/
   web/                       # React app
     src/App.tsx
     vite.config.ts           # proxy /api → localhost:3000
-    vercel.json              # trên Vercel: chuyển /api và /uploads sang API trên Render
+    vercel.json              # trên Vercel: chuyển /api và /uploads sang project API
     nginx.conf               # dùng trong Docker: phục vụ web + proxy /api
     Dockerfile
 ```
@@ -190,22 +190,22 @@ Chi tiết đầy đủ trong **[CONTRIBUTING.md](CONTRIBUTING.md)**. Git hook t
 | `Cannot find module './x'` trong server | Import file nội bộ phải có đuôi `.js`: `'./app.service.js'` |
 | `Cannot read properties of null (reading 'edgesOut')` khi tạo project NestJS mới | npm quá cũ: `npm install -g npm@latest` |
 
-## 9. Deploy (Vercel + Render + Neon)
+## 9. Deploy (Vercel + Neon)
 
 Bản deploy được build từ nhánh **`feat/44-postgres-vercel`** (PostgreSQL). Nhánh `main` vẫn dùng SQL Server cho môi trường local, nên mỗi lần muốn cập nhật bản deploy thì merge `main` vào nhánh này rồi push.
 
-| Phần | Nền tảng | Cấu hình |
-| --- | --- | --- |
-| Database | [Neon](https://neon.tech) (PostgreSQL miễn phí) | Lấy chuỗi kết nối ở **Connect** |
-| API | [Render](https://render.com) Web Service | Root Directory `server`, Language **Docker**, Health Check Path `/api/v1/health` |
-| Web | [Vercel](https://vercel.com) | Root Directory `web`, Framework **Vite**, Production Branch `feat/44-postgres-vercel` |
+Repo được deploy thành **2 project Vercel**, cộng một database **Neon** (PostgreSQL miễn phí):
 
-1. **Neon**: tạo project, region Singapore. Mở **SQL Editor**, chạy lần lượt `database/schema.sql`, `database/seed.sql`, và `database/seed-orders.sql` nếu muốn có đơn hàng mẫu.
-2. **Render**: **New → Web Service**, chọn repo và branch `feat/44-postgres-vercel`, region Singapore. Biến môi trường: `DATABASE_URL` (chuỗi kết nối Neon), `NODE_ENV=production`, `JWT_SECRET`, `JWT_EXPIRES_IN=86400`. Không đặt `PORT`, Render tự cấp.
-3. Mở `https://<api>.onrender.com/api/v1/health`: phải thấy `"database":"up"`.
-4. Thay domain mẫu (`YOUR-RENDER-SERVICE.onrender.com`) trong [`web/vercel.json`](web/vercel.json) bằng domain thật của API, push, rồi để Vercel deploy lại.
-5. Nâng tài khoản admin: đăng ký trên web, sửa email trong `database/promote-admin.sql` rồi chạy file đó trong SQL Editor của Neon.
+| Project Vercel | Root Directory | Framework | Biến môi trường |
+| --- | --- | --- | --- |
+| API | `server` | NestJS | `DATABASE_URL` (chuỗi Neon, bản `-pooler`), `NODE_ENV=production`, `JWT_SECRET`, `JWT_EXPIRES_IN=86400`, `UPLOAD_DIR=/tmp/uploads` |
+| Web | `web` | Vite | Không cần. Domain API nằm trong [`web/vercel.json`](web/vercel.json) |
 
-Giới hạn của gói miễn phí:
-- Render tắt API sau khoảng 15 phút không có request. Request đầu tiên sau đó mất 30–60 giây để khởi động lại.
-- Ổ đĩa của Render chỉ là tạm thời, nên **ảnh upload** (avatar, banner, ảnh sản phẩm) sẽ mất khi API deploy lại hoặc khởi động lại. Ảnh mẫu trong `web/public/images` do Vercel phục vụ nên không bị ảnh hưởng.
+Ở cả 2 project: **Settings → Environments → Production** → đặt branch là `feat/44-postgres-vercel`.
+
+1. **Neon**: tạo project, region Singapore. Mở **SQL Editor**, chạy lần lượt `database/schema.sql`, `database/seed.sql`, và `database/seed-orders.sql` nếu muốn có đơn hàng mẫu. Hoặc chạy từ máy: `psql "<DATABASE_URL>" -v ON_ERROR_STOP=1 -f database/schema.sql` (đặt `PGCLIENTENCODING=UTF8` trên Windows).
+2. **Project API**: tạo, thêm biến môi trường, deploy. Mở `https://<api>.vercel.app/api/v1/health`: phải thấy `"database":"up"`. Dùng **domain production** (không có đoạn mã hash): URL có hash bị Deployment Protection chặn.
+3. Thay domain mẫu trong `web/vercel.json` bằng domain production của API, push, rồi để project Web deploy lại.
+4. Nâng tài khoản admin: đăng ký trên web, sửa email trong `database/promote-admin.sql` rồi chạy file đó trong SQL Editor của Neon.
+
+Giới hạn: Vercel chỉ cho ghi vào `/tmp`, và mỗi request có thể chạy trên một instance khác, nên **ảnh upload** (avatar, banner, ảnh sản phẩm) không dùng được ổn định. Ảnh mẫu trong `web/public/images` không bị ảnh hưởng. Muốn upload chạy thật thì cần chuyển sang lưu ảnh trên Vercel Blob hoặc Cloudinary.
