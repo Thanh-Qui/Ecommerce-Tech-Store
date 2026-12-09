@@ -111,5 +111,17 @@
   "Hiện ở chân trang. Dạng https://www.facebook.com/ten-fanpage.": "Shown in the footer. Like https://www.facebook.com/your-page.",
   "Link mạng xã hội hiện trong khung chat và chân trang. Để trống để ẩn nút.": "Social links shown in the chat window and the footer. Leave a link empty to hide its button.",
   "Đã lưu cài đặt.": "Settings saved.",
-  "Lưu cài đặt": "Save settings"
+  "Lưu cài đặt": "Save settings",
+  "Đã lưu banner": "Banner saved",
+  "Đã xoá banner": "Banner deleted",
+  "Đã ẩn banner": "Banner hidden",
+  "Đã hiện banner": "Banner shown",
+  "Đã cập nhật trạng thái đơn {{code}}": "Order {{code}} status updated",
+  "Đã tạo sản phẩm, giờ có thể thêm ảnh": "Product created, you can add images now",
+  "Đã thêm phiên bản": "Variant added",
+  "Đã xoá sản phẩm": "Product deleted",
+  "Đã tải ảnh lên": "Image uploaded",
+  "Đã đổi ảnh đại diện sản phẩm": "Main product image changed",
+  "Đã xoá ảnh": "Image deleted",
+  "Đã lưu {{sku}}": "{{sku}} saved"
 }

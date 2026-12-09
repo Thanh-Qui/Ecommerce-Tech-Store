@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { LucideProvider } from 'lucide-react'
+import { Toaster } from 'sonner'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
@@ -44,6 +45,12 @@ createRoot(document.getElementById('root')!).render(
                 <App />
               </LucideProvider>
             </LanguageRoot>
+            {/* Where toast() messages appear. Placed outside the pages, so a toast survives
+                navigation (e.g. "Đã xoá sản phẩm" still shows on the list page).
+                Top right (the chat button already sits in the bottom right corner), pushed below
+                the cart button so it never hides the cart count that just went up.
+                On phones the header wraps onto more rows: the cart ends 96px from the top. */}
+            <Toaster position="top-right" offset={{ top: 72 }} mobileOffset={{ top: 104 }} richColors closeButton />
           </BrowserRouter>
         </CartProvider>
       </AuthProvider>

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
+import { toast } from 'sonner'
 import ErrorBox from '../components/ErrorBox.tsx'
 import { tk } from '../i18n/index.ts'
 import { formatDateTime } from '../lib/format.ts'
@@ -22,7 +23,7 @@ export default function AdminBannerListPage() {
 
   function handleDelete(banner: Banner) {
     if (window.confirm(t('Xoá banner "{{title}}"? Không thể hoàn tác.', { title: banner.title }))) {
-      remove.mutate(banner.id)
+      remove.mutate(banner.id, { onSuccess: () => toast.success(t('Đã xoá banner')) })
     }
   }
 
@@ -92,7 +93,12 @@ export default function AdminBannerListPage() {
                 <button
                   type="button"
                   disabled={update.isPending}
-                  onClick={() => update.mutate({ id: banner.id, input: { isActive: !banner.isActive } })}
+                  onClick={() =>
+                    update.mutate(
+                      { id: banner.id, input: { isActive: !banner.isActive } },
+                      { onSuccess: () => toast.success(banner.isActive ? t('Đã ẩn banner') : t('Đã hiện banner')) },
+                    )
+                  }
                   className="rounded-lg border border-slate-300 px-3 py-1.5 hover:bg-slate-50 disabled:opacity-50"
                 >
                   {banner.isActive ? t('Ẩn') : t('Hiện')}
