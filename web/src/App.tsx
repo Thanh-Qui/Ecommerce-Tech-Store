@@ -2,6 +2,7 @@ import { lazy, Suspense } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Route, Routes } from 'react-router'
 import AdminBannerFormPage from './admin/AdminBannerFormPage.tsx'
+import AdminSettingsPage from './admin/AdminSettingsPage.tsx'
 import AdminBannerListPage from './admin/AdminBannerListPage.tsx'
 import AdminLayout from './admin/AdminLayout.tsx'
 import AdminOrderDetailPage from './admin/AdminOrderDetailPage.tsx'
@@ -113,6 +114,7 @@ export default function App() {
         <Route path="banner" element={<AdminBannerListPage />} />
         <Route path="banner/moi" element={<AdminBannerFormPage />} />
         <Route path="banner/:id" element={<AdminBannerFormPage />} />
+        <Route path="cai-dat" element={<AdminSettingsPage />} />
       </Route>
     </Routes>
   )

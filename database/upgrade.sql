@@ -46,5 +46,18 @@ CREATE TABLE Banners (
 END
 GO
 
+-- Smarter chatbot: shop settings (Messenger / Zalo / Facebook links)
+IF OBJECT_ID('Settings', 'U') IS NULL
+BEGIN
+  PRINT 'Creating table Settings';
+  CREATE TABLE Settings (
+    name      VARCHAR(50)   NOT NULL,
+    value     NVARCHAR(500) NOT NULL CONSTRAINT DF_Settings_value DEFAULT N'',
+    updatedAt DATETIME2     NOT NULL CONSTRAINT DF_Settings_updatedAt DEFAULT SYSUTCDATETIME(),
+    CONSTRAINT PK_Settings PRIMARY KEY (name)
+  );
+END
+GO
+
 PRINT 'Database is up to date.';
 GO

@@ -12,5 +12,6 @@ import { OrdersService } from './orders.service.js';
   imports: [TypeOrmModule.forFeature([Order, OrderItem])],
   controllers: [OrdersController, AdminOrdersController],
   providers: [OrdersService],
+  exports: [OrdersService], // the chatbot looks up a customer's own orders
 })
 export class OrdersModule {}

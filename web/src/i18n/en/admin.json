@@ -101,5 +101,15 @@
   "Tồn kho {{sku}}": "Stock {{sku}}",
   "Đang bán {{sku}}": "On sale {{sku}}",
   "Lưu": "Save",
-  "Sản phẩm_list": "Products"
+  "Sản phẩm_list": "Products",
+  "Cài đặt": "Settings",
+  "Link Messenger": "Messenger link",
+  "Dạng https://m.me/ten-fanpage. Khách bấm \"Chat qua Messenger\" là mở cuộc trò chuyện với fanpage.": "Like https://m.me/your-page. Customers who click \"Chat on Messenger\" start a conversation with the page.",
+  "Link Zalo": "Zalo link",
+  "Dạng https://zalo.me/số-điện-thoại hoặc link Zalo OA của shop.": "Like https://zalo.me/phone-number, or the link of the shop's Zalo Official Account.",
+  "Link fanpage Facebook": "Facebook page link",
+  "Hiện ở chân trang. Dạng https://www.facebook.com/ten-fanpage.": "Shown in the footer. Like https://www.facebook.com/your-page.",
+  "Link mạng xã hội hiện trong khung chat và chân trang. Để trống để ẩn nút.": "Social links shown in the chat window and the footer. Leave a link empty to hide its button.",
+  "Đã lưu cài đặt.": "Settings saved.",
+  "Lưu cài đặt": "Save settings"
 }

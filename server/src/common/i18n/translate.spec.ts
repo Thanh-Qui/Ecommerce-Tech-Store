@@ -39,6 +39,12 @@ describe('translateMessage', () => {
   it('leaves unknown messages alone', () => {
     expect(translateMessage('Something else')).toBe('Something else');
   });
+
+  it('keeps the path of errors inside a list', () => {
+    expect(translateMessage('history.0.role chỉ nhận: user, assistant')).toBe(
+      'history.0.role must be one of: user, assistant',
+    );
+  });
 });
 
 describe('localizeErrorBody', () => {

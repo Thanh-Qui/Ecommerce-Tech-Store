@@ -12,6 +12,7 @@ import { SqlExceptionFilter } from './common/filters/sql-exception.filter.js';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter.js';
 import { UploadsModule } from './uploads/uploads.module.js';
 import { BannersModule } from './banners/banners.module.js';
+import { SettingsModule } from './settings/settings.module.js';
 import { ChatModule } from './chat/chat.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { AuthGuard } from './auth/guards/auth.guard.js';
@@ -65,6 +66,7 @@ import { ReportsModule } from './reports/reports.module.js';
     ReportsModule,
     UploadsModule,
     BannersModule,
+    SettingsModule,
     ChatModule,
   ],
   controllers: [AppController],

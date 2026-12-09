@@ -6,6 +6,7 @@ import {
   BoltIcon,
   BoxIcon,
   ChartIcon,
+  CogIcon,
   LogoutIcon,
   PhotoIcon,
   ReceiptIcon,
@@ -20,6 +21,7 @@ const NAV = [
   { to: '/admin/san-pham', label: tk('Sản phẩm'), icon: BoxIcon },
   { to: '/admin/don-hang', label: tk('Đơn hàng'), icon: ReceiptIcon },
   { to: '/admin/banner', label: tk('Banner'), icon: PhotoIcon },
+  { to: '/admin/cai-dat', label: tk('Cài đặt'), icon: CogIcon },
 ]
 
 export default function AdminLayout() {

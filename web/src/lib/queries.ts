@@ -7,6 +7,7 @@ import type {
   ProductDetail,
   ProductListParams,
   ProductListResult,
+  ShopSettings,
 } from './types.ts'
 
 // Each hook = one API endpoint. The queryKey is the cache key:
@@ -53,6 +54,15 @@ export function useBanners() {
   return useQuery({
     queryKey: ['banners'],
     queryFn: () => api<Banner[]>('/banners'),
+    staleTime: 5 * 60_000,
+  })
+}
+
+// Shop settings (Messenger / Zalo / Facebook links), changed by admins
+export function useShopSettings() {
+  return useQuery({
+    queryKey: ['settings'],
+    queryFn: () => api<ShopSettings>('/settings'),
     staleTime: 5 * 60_000,
   })
 }

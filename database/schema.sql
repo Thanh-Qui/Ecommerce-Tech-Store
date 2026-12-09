@@ -17,6 +17,7 @@ SET NOCOUNT ON;
 GO
 
 -- Drop in reverse dependency order (children before the tables they reference)
+DROP TABLE IF EXISTS Settings;
 DROP TABLE IF EXISTS Banners;
 DROP TABLE IF EXISTS OrderItems;
 DROP TABLE IF EXISTS Orders;
@@ -234,6 +235,19 @@ CREATE TABLE Banners (
   updatedAt    DATETIME2         NOT NULL CONSTRAINT DF_Banners_updatedAt DEFAULT SYSUTCDATETIME(),
   CONSTRAINT PK_Banners PRIMARY KEY (id),
   CONSTRAINT CK_Banners_dates CHECK (startsAt IS NULL OR endsAt IS NULL OR endsAt > startsAt)
+);
+GO
+
+-- -----------------------------------------------------------------------------
+-- Settings: shop settings that admins change without a new release, e.g. the
+-- Messenger / Zalo / Facebook links of the chat widget and the footer.
+-- One row per setting (name -> value). "key" is reserved in SQL Server, hence "name".
+-- -----------------------------------------------------------------------------
+CREATE TABLE Settings (
+  name      VARCHAR(50)   NOT NULL,
+  value     NVARCHAR(500) NOT NULL CONSTRAINT DF_Settings_value DEFAULT N'',
+  updatedAt DATETIME2     NOT NULL CONSTRAINT DF_Settings_updatedAt DEFAULT SYSUTCDATETIME(),
+  CONSTRAINT PK_Settings PRIMARY KEY (name)
 );
 GO
 
