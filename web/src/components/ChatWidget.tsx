@@ -5,8 +5,9 @@ import { Link } from 'react-router'
 import { currentLanguage, tk } from '../i18n/index.ts'
 import { api } from '../lib/api.ts'
 import { formatPrice } from '../lib/format.ts'
-import type { ChatReply } from '../lib/types.ts'
+import type { ChatReply, ChatTurn } from '../lib/types.ts'
 import { ChatIcon, CloseIcon, SendIcon } from './Icons.tsx'
+import SocialLinks from './SocialLinks.tsx'
 
 // One bubble in the conversation
 type ChatMessage =
@@ -17,6 +18,9 @@ type ChatMessage =
 const HISTORY_KEY = 'techstore_chat'
 // Older messages are dropped so sessionStorage stays small
 const MAX_MESSAGES = 40
+// Earlier messages sent with a new one (the API accepts at most 12): enough to understand
+// "cái nào rẻ hơn?", few enough to keep AI answers fast and cheap
+const MAX_HISTORY = 10
 
 const WELCOME = tk('Xin chào! Mình là trợ lý TechStore. Bạn cần tìm sản phẩm hay muốn hỏi về giao hàng, đổi trả?')
 const STARTERS = [tk('Điện thoại dưới 10 triệu'), tk('Laptop gaming'), tk('Phí giao hàng?'), tk('Chính sách đổi trả')]
@@ -30,8 +34,22 @@ function loadHistory(): ChatMessage[] {
   }
 }
 
+// The conversation in the shape POST /api/v1/chat expects: text + the slugs of the cards shown
+function toHistory(messages: ChatMessage[]): ChatTurn[] {
+  return messages.slice(-MAX_HISTORY).map((message) =>
+    message.from === 'user'
+      ? { role: 'user', text: message.text }
+      : {
+          role: 'assistant',
+          text: message.reply.slice(0, 2000),
+          products: message.products?.slice(0, 4).map((product) => product.slug),
+        },
+  )
+}
+
 // Floating "chat with us" button + window. Answers come from POST /api/v1/chat:
-// a rule-based bot on the server (FAQ + product search), no AI service involved.
+// Claude when the server has an API key, otherwise a rule-based bot (FAQ, search, compare...).
+// The server never remembers the conversation: every message carries the latest ones.
 export default function ChatWidget() {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
@@ -41,8 +59,8 @@ export default function ChatWidget() {
   const inputRef = useRef<HTMLInputElement>(null)
 
   const send = useMutation({
-    mutationFn: (message: string) =>
-      api<ChatReply>('/chat', { method: 'POST', body: { message, lang: currentLanguage() } }),
+    mutationFn: ({ message, history }: { message: string; history: ChatTurn[] }) =>
+      api<ChatReply>('/chat', { method: 'POST', body: { message, history, lang: currentLanguage() } }),
     onSuccess: (reply) => setMessages((list) => [...list, { from: 'bot', ...reply }]),
     onError: (error) => setMessages((list) => [...list, { from: 'bot', reply: error.message }]),
   })
@@ -66,7 +84,7 @@ export default function ChatWidget() {
     if (!message || send.isPending) return
     setMessages((list) => [...list, { from: 'user', text: message }])
     setDraft('')
-    send.mutate(message)
+    send.mutate({ message, history: toHistory(messages) })
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -111,6 +129,8 @@ export default function ChatWidget() {
               <CloseIcon />
             </button>
           </header>
+
+          <SocialLinks variant="chat" />
 
           <div ref={listRef} className="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4 text-sm" aria-live="polite">
             <BotBubble text={t(WELCOME)} />
@@ -194,6 +214,9 @@ function BotBubble({ text }: { text: string }) {
   )
 }
 
+const LINK_CLASS =
+  'rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-brand-600 shadow-sm ring-1 ring-brand-100 hover:bg-brand-50'
+
 // A bot answer: text, then product cards and links when the bot found some
 function BotAnswer({ answer, onNavigate }: { answer: ChatReply; onNavigate: () => void }) {
   return (
@@ -220,16 +243,24 @@ function BotAnswer({ answer, onNavigate }: { answer: ChatReply; onNavigate: () =
       )}
       {answer.links && answer.links.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          {answer.links.map((link) => (
-            <Link
-              key={link.url}
-              to={link.url}
-              onClick={onNavigate}
-              className="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-brand-600 shadow-sm ring-1 ring-brand-100 hover:bg-brand-50"
-            >
-              {link.label} →
-            </Link>
-          ))}
+          {answer.links.map((link) =>
+            // Messenger / Zalo: another site, in a new tab. Shop pages: inside the app.
+            /^https?:\/\//.test(link.url) ? (
+              <a
+                key={link.url}
+                href={link.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={LINK_CLASS}
+              >
+                {link.label} ↗
+              </a>
+            ) : (
+              <Link key={link.url} to={link.url} onClick={onNavigate} className={LINK_CLASS}>
+                {link.label} →
+              </Link>
+            ),
+          )}
         </div>
       )}
     </div>
