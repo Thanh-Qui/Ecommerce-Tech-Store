@@ -582,6 +582,8 @@ Phần này ghi lại các tính năng làm thêm sau khi xong lộ trình. Khô
 | #24–#41 → PR #64 | Dựng giao diện cửa hàng và trang quản trị (các task giao diện Phần 9–13) |
 | #65 → PR #66 | Giao diện tông đỏ kiểu CellphoneS, 43 sản phẩm mẫu có mô tả, hình minh hoạ tự vẽ (SVG) |
 | #67 → PR #68 | Ảnh sản phẩm thật, chuyển tiếng Việt/tiếng Anh, banner đổi được, ảnh đại diện, chatbot |
+| #73, #74 | Icon lucide-react, thông báo sonner |
+| #4 (fork) | Sổ địa chỉ giao hàng: React Hook Form + Zod 4 + Radix UI |
 
 ### Cập nhật database khi pull code #67 về
 
@@ -938,6 +940,119 @@ cancelOrder.mutate(code, { onSuccess: () => toast.success(t('Đã huỷ đơn {{
 
 **Vị trí:** góc trên bên phải (góc dưới đã có nút chat), dịch xuống dưới nút giỏ hàng (`offset`, `mobileOffset`) để toast "Đã thêm vào giỏ" không che đúng con số vừa tăng.
 
+### 8. Sổ địa chỉ: React Hook Form + Zod 4 + Radix UI
+
+Issue #4 (repo fork `Thanh-Qui/Ecommerce-Tech-Store`). Khách lưu tối đa 5 địa chỉ, một địa chỉ là mặc định. Ở trang thanh toán chỉ cần chọn, không phải gõ lại. Cài (trong `web/`): `npm install react-hook-form @hookform/resolvers zod radix-ui`.
+
+**Cập nhật database:** có thêm bảng `Addresses`. Local chạy `npm run db:add-addresses`, hoặc `npm run db:reset` nếu chấp nhận mất dữ liệu. Trên Neon: mở SQL Editor, dán nội dung `database/add-addresses.sql` rồi chạy. File này chỉ **thêm** bảng (`IF NOT EXISTS`) nên chạy lại nhiều lần vẫn an toàn.
+
+#### 8a. Database: partial unique index
+
+```sql
+CREATE UNIQUE INDEX "UX_Addresses_userId_default" ON "Addresses" ("userId") WHERE "isDefault";
+```
+
+Index này chỉ áp lên những dòng có `"isDefault" = true`, và trong các dòng đó mỗi `userId` chỉ được xuất hiện một lần. Kết quả: dù API có bug, một người cũng không thể có hai địa chỉ mặc định. Hệ quả cho code: khi đổi mặc định phải **bỏ cờ của địa chỉ cũ trước**, rồi mới bật cờ cho địa chỉ mới. Làm ngược thứ tự thì database từ chối.
+
+#### 8b. Backend: khoá dòng `Users` để giới hạn 5 địa chỉ đúng cả khi gửi đồng thời
+
+`addresses.service.ts` đếm số địa chỉ rồi mới thêm. Nếu hai request "thêm địa chỉ" đến **cùng lúc**, cả hai cùng đếm được 4, cùng thêm, và người dùng có 6 địa chỉ. Cách chặn:
+
+```ts
+// SELECT ... FROM "Users" WHERE id = $1 FOR UPDATE
+await manager.findOne(User, { where: { id: userId }, lock: { mode: 'pessimistic_write' } })
+```
+
+Trong transaction, request thứ hai phải **đợi** request thứ nhất commit rồi mới đếm, nên lúc đó nó đếm được 5. Vì sao khoá dòng `Users` mà không khoá các dòng `Addresses`? Vì dòng sắp được thêm **chưa tồn tại**, không có gì để khoá. Cùng ý tưởng với `FOR UPDATE` khi trừ tồn kho ở Phần 11.
+
+Những điểm khác:
+- **Địa chỉ của người khác trả 404, không trả 403.** Câu query luôn lọc theo cả `{ id, userId }`: trả 403 tức là xác nhận "địa chỉ id=7 có tồn tại", lộ thông tin thừa.
+- **Không cho `PATCH /addresses/:id` sửa `isDefault`.** Đổi mặc định chạm vào 2 dòng nên có route riêng là `PATCH /addresses/:id/default`. ValidationPipe bật `forbidNonWhitelisted`, nên gửi `isDefault` vào route sửa sẽ bị 400.
+- **`@Transform(trim)` chạy trước các validator:** chuỗi `"   "` thành `""` rồi bị `MinLength` chặn, không lưu được tên toàn khoảng trắng.
+- **Đơn hàng giữ bản sao địa chỉ** (`shippingName`, `shippingPhone`, `shippingAddress`). Sửa hoặc xoá địa chỉ sau này không làm đổi đơn cũ. Đây là "snapshot", giống cách lưu giá vào `OrderItems`.
+
+#### 8c. Zod 4: schema là nguồn sự thật duy nhất
+
+```ts
+// web/src/lib/schemas/address.ts
+export const addressSchema = z.object({
+  recipientName: z.string().trim()
+    .min(2, { error: tk('Tên người nhận tối thiểu 2 ký tự') })
+    .max(100, { error: tk('Tên người nhận tối đa 100 ký tự') }),
+  phone: z.string().trim().regex(/^0\d{9}$/, { error: tk('Số điện thoại phải gồm 10 số, bắt đầu bằng 0') }),
+  ...
+})
+export type AddressFormValues = z.infer<typeof addressSchema>   // kiểu TS sinh ra từ schema
+```
+
+- **Zod 4 dùng `{ error: '...' }`** (Zod 3 dùng `{ message }`, ở v4 vẫn chạy nhưng đã deprecated).
+- **`.trim()` vừa kiểm tra vừa biến đổi:** `handleSubmit` nhận giá trị **đã trim**. Zod không chỉ trả lời "đúng/sai" mà còn trả về dữ liệu sạch.
+- **Message là key dịch (`tk`).** Schema nằm ngoài component nên không gọi `t()` được. Form hiện lỗi bằng `t(errors.phone.message)`.
+- **Test schema bằng Vitest** (`address.test.ts`, chạy `npm test` trong `web/`). Schema là hàm thuần nên test rất nhanh, không cần trình duyệt. Muốn vậy thì file schema không được import thứ cần trình duyệt: vì thế `tk` được tách ra `i18n/tk.ts`, vì `i18n/index.ts` đọc `localStorage` ngay lúc import.
+- Server kiểm tra lại bằng class-validator (`CreateAddressDto`) **với cùng quy tắc**. Frontend kiểm tra để báo lỗi nhanh; backend kiểm tra vì không được tin trình duyệt.
+
+#### 8d. React Hook Form
+
+```tsx
+const { register, handleSubmit, setError, formState: { errors, isSubmitting } } =
+  useForm<AddressFormValues>({ resolver: zodResolver(addressSchema), defaultValues: {...} })
+
+<input {...register('phone')} aria-invalid={errors.phone ? true : undefined} />
+<form onSubmit={handleSubmit(onSubmit)} noValidate>
+```
+
+| So với `useState` (cách `CheckoutPage` đang làm) | React Hook Form |
+|---|---|
+| Mỗi ký tự gõ vào → `setForm` → render lại **cả** form | Input tự giữ giá trị (uncontrolled), RHF đọc qua `ref`; gõ phím không render lại |
+| Tự viết `onChange`, `value` cho từng ô | `register('phone')` trả về sẵn `name`, `ref`, `onChange`, `onBlur` |
+| Tự viết state `errors`, `isSubmitting` | Có sẵn trong `formState` |
+| Tự gọi hàm kiểm tra | `zodResolver` chạy schema khi submit; ô nào đã báo lỗi thì kiểm lại ngay mỗi lần gõ |
+
+- **`isSubmitting`** là true trong suốt lúc `onSubmit` (async) đang chạy, dùng để khoá nút Lưu, chống bấm hai lần.
+- **Lỗi từ server không thuộc một ô cụ thể** (409 "tối đa 5 địa chỉ") thì dùng `setError('root.serverError', { message })` và hiện ở đầu form.
+- **Form sửa nhận `defaultValues` từ địa chỉ cũ.** Vì `Dialog.Content` bị gỡ khỏi trang mỗi khi đóng, lần mở sau `useForm` được tạo mới với giá trị mới, không cần gọi `reset()`.
+
+#### 8e. Radix UI: Dialog, AlertDialog, RadioGroup
+
+Radix là thư viện **headless**: lo phần hành vi khó (focus, bàn phím, ARIA), không kèm CSS. Style hoàn toàn bằng Tailwind. Import từ một package: `import { Dialog, AlertDialog, RadioGroup } from 'radix-ui'`.
+
+```tsx
+<Dialog.Root open={open} onOpenChange={setOpen}>
+  <Dialog.Trigger asChild><button>Sửa</button></Dialog.Trigger>
+  <Dialog.Portal>
+    <Dialog.Overlay className="fixed inset-0 z-50 bg-slate-900/50" />
+    <Dialog.Content className="fixed left-1/2 top-1/2 ...">
+      <Dialog.Title>Sửa địa chỉ</Dialog.Title>
+      <Dialog.Description>...</Dialog.Description>
+      ...
+    </Dialog.Content>
+  </Dialog.Portal>
+</Dialog.Root>
+```
+
+Những thứ Radix làm sẵn mà tự viết rất dễ sót:
+- **Focus trap:** Tab chỉ đi vòng trong dialog. **Esc** để đóng. Đóng xong, focus **quay về đúng nút đã mở**; đó là lý do mỗi nút Sửa có `Dialog.Trigger` riêng.
+- **Portal:** dialog được render ở cuối `<body>`, không bị `overflow: hidden` hay `z-index` của khối cha cắt mất.
+- **ARIA:** `role="dialog"`, `aria-modal`, `aria-labelledby` trỏ vào `Title`, `aria-describedby` trỏ vào `Description`. Thiếu `Title` thì Radix cảnh báo trong console.
+- **`asChild`:** không bọc thêm `<button>` ngoài nút của mình, mà gắn hành vi vào chính phần tử con.
+
+**AlertDialog khác Dialog thế nào?** Dùng cho câu hỏi bắt buộc phải trả lời ("Xoá địa chỉ này?"): click ra ngoài **không** đóng, focus đặt sẵn vào nút **Huỷ** (lỡ bấm Enter cũng không xoá nhầm). Đây là bản thay thế đúng chuẩn cho `window.confirm`. Bài tập 9 bên dưới dùng nó để thay `window.confirm` ở trang admin.
+
+**RadioGroup ở trang thanh toán:** mỗi `RadioGroup.Item` là một `<button role="radio">` có `data-state="checked" | "unchecked"`. Cả nhóm chỉ là **một** điểm dừng khi bấm Tab, còn phím mũi tên để đổi lựa chọn (đúng như radio gốc của trình duyệt), nhưng cả tấm thẻ địa chỉ style được tuỳ ý:
+
+```tsx
+'border-slate-300 data-[state=checked]:border-brand-600 data-[state=checked]:bg-brand-50'
+```
+
+**Chọn sẵn địa chỉ mặc định mà không dùng `useEffect`:**
+
+```tsx
+const [addressChoice, setAddressChoice] = useState<string | null>(null)   // null = chưa chọn
+const selectedChoice = addressChoice ?? (defaultAddress ? String(defaultAddress.id) : NEW_ADDRESS)
+```
+
+Giá trị được **tính ra trong lúc render** thay vì "đợi dữ liệu về rồi `setState`". Không bị render thừa một lần, không bị nháy giao diện.
+
 ### Bài tập (tuỳ chọn)
 
 1. Thêm câu trả lời cho câu hỏi "giờ mở cửa" / "opening hours" vào chatbot. Viết test trong `chat.service.spec.ts` trước, chạy cho đỏ, rồi sửa `FAQ_WORDS` và `TEXTS` cho xanh.
@@ -946,3 +1061,6 @@ cancelOrder.mutate(code, { onSuccess: () => toast.success(t('Đã huỷ đơn {{
 4. Gọi `PATCH /api/v1/admin/banners/<id>` với `startsAt` sau `endsAt` bằng Swagger (`/api/docs`). Lỗi 400 đến từ service hay từ `CHECK` trong database? Thử thêm header `Accept-Language: en`.
 5. Trang "Đặt hàng thành công" hiện chưa có toast. Thử thêm `toast.success` khi đặt hàng xong, rồi tự hỏi: trang đó đã báo thành công rõ ràng chưa? Khi nào **không nên** thêm toast? (Gợi ý: một thông báo nói hai lần là thừa.)
 6. Thay `toast.success` khi lưu Cài đặt bằng `toast.promise(update.mutateAsync(...), { loading, success, error })`. So sánh với cách hiện tại: lỗi nên hiện ở toast hay ở `FormErrors`?
+7. Sổ địa chỉ: mở dialog Thêm địa chỉ, bấm Lưu khi để trống. Bấm Tab qua các ô: lỗi có được đọc lên không (bật Narrator: Ctrl + Win + Enter)? Rồi gõ thêm vào một ô đang lỗi: lỗi biến mất ngay hay phải bấm Lưu lại? Vì sao (xem `mode` và `reValidateMode` của `useForm`)?
+8. Thêm vào `addressSchema` quy tắc "địa chỉ phải có ít nhất một dấu phẩy" bằng `.refine()`. Viết test trong `address.test.ts` trước cho đỏ, rồi sửa cho xanh. Server có cần sửa theo không?
+9. Thay `window.confirm` ở `AdminBannerListPage` bằng Radix AlertDialog, dựa theo `DeleteAddressButton` trong `AddressBook.tsx`.
