@@ -1,7 +1,7 @@
 -- =============================================================================
 -- TechStore sample data: categories, brands, phones, laptops, tablets, accessories
 --
--- Run after schema.sql:  npm run db:seed   (or npm run db:reset to run both)
+-- Run after the migrations:  npm run db:seed   (or npm run db:reset: drop + migrate + seed)
 -- WARNING: deletes all catalog and order data first. Local development only.
 --
 -- Prices are in VND and only illustrative; specs are simplified sample data.

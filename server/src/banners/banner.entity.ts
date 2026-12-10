@@ -6,7 +6,7 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 
-// Maps to the Banners table in database/schema.sql
+// Maps to the Banners table in the migrations (src/database/migrations)
 @Entity('Banners')
 export class Banner {
   @PrimaryGeneratedColumn()

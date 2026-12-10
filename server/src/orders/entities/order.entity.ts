@@ -13,7 +13,7 @@ import { numericTransformer } from '../../common/transformers.js';
 import { User } from '../../users/user.entity.js';
 import { OrderItem } from './order-item.entity.js';
 
-// The values CK_Orders_status / CK_Orders_paymentMethod allow in schema.sql
+// The values CK_Orders_status / CK_Orders_paymentMethod allow (Baseline migration)
 export const ORDER_STATUSES = [
   'pending', // just placed, waiting for the shop to confirm
   'confirmed',
@@ -26,7 +26,7 @@ export type OrderStatus = (typeof ORDER_STATUSES)[number];
 export const PAYMENT_METHODS = ['cod', 'bank_transfer'] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
-// Maps the existing Orders table (database/schema.sql)
+// Maps the existing Orders table (src/database/migrations)
 @Entity('Orders')
 export class Order {
   @PrimaryGeneratedColumn('uuid')

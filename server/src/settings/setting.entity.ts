@@ -1,6 +1,6 @@
 import { Column, Entity, PrimaryColumn, UpdateDateColumn } from 'typeorm';
 
-// Maps the Settings table (database/schema.sql): one row per shop setting,
+// Maps the Settings table (src/database/migrations): one row per shop setting,
 // e.g. name = 'zaloUrl', value = 'https://zalo.me/...'.
 // Key/value instead of one column per setting: adding a setting needs no ALTER TABLE.
 @Entity('Settings')

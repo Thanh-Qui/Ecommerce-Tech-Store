@@ -3,7 +3,7 @@
 # Executed INSIDE the PostgreSQL container (see the db:* scripts in the root package.json),
 # where POSTGRES_USER and POSTGRES_DB are already set by docker-compose.
 #
-# Usage: bash /database/run-sql.sh schema.sql
+# Usage: bash /database/run-sql.sh seed.sql
 set -euo pipefail
 
 FILE="/database/${1:?Usage: run-sql.sh <file.sql>}"

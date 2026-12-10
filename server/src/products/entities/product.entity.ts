@@ -16,7 +16,7 @@ import { ProductImage } from './product-image.entity.js';
 import { ProductVariant } from './product-variant.entity.js';
 import { jsonTransformer } from '../../common/transformers.js';
 
-// Maps the existing Products table (database/schema.sql). One row per model,
+// Maps the existing Products table (src/database/migrations). One row per model,
 // e.g. "iPhone 17 Pro Max"; prices and stock live in ProductVariant.
 @Entity('Products')
 export class Product {
