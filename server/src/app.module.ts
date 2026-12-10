@@ -20,6 +20,7 @@ import { AuthGuard } from './auth/guards/auth.guard.js';
 import { RolesGuard } from './auth/guards/roles.guard.js';
 import { OrdersModule } from './orders/orders.module.js';
 import { ReportsModule } from './reports/reports.module.js';
+import { AddressesModule } from './addresses/addresses.module.js';
 
 @Module({
   imports: [
@@ -72,6 +73,7 @@ import { ReportsModule } from './reports/reports.module.js';
     UsersModule,
     AuthModule,
     OrdersModule,
+    AddressesModule,
     ReportsModule,
     UploadsModule,
     BannersModule,
