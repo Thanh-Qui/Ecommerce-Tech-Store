@@ -133,14 +133,13 @@ Cần cài `pg` (dependency) và `@types/pg` (devDependency) trong `server/packa
    postgresql://neondb_owner:<password>@ep-xxx-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require
    ```
    Chuỗi này dùng làm biến `DATABASE_URL` trên Vercel. **Không** dán nó vào SQL Editor.
-3. Tạo bảng và dữ liệu mẫu. Chạy **theo đúng thứ tự** `schema.sql` → `seed.sql` → `seed-orders.sql` (tuỳ chọn), bằng một trong hai cách:
+3. **Bảng không cần tạo bằng tay**: lần deploy đầu tiên của project API (mục 4) tự chạy migration và tạo đủ bảng. Deploy xong mới nạp dữ liệu mẫu, **theo đúng thứ tự** `seed.sql` → `seed-orders.sql` (tuỳ chọn), bằng một trong hai cách:
    - **SQL Editor của Neon**: dán **nội dung** từng file vào, rồi bấm **Run**.
    - **Từ máy** (PowerShell, cần PostgreSQL client):
      ```powershell
      $env:DATABASE_URL = "postgresql://..."
      $env:PGCLIENTENCODING = "UTF8"   # giữ đúng tiếng Việt
      $psql = "C:\Program Files\PostgreSQL\17\bin\psql.exe"
-     & $psql $env:DATABASE_URL -v ON_ERROR_STOP=1 -f database/schema.sql
      & $psql $env:DATABASE_URL -v ON_ERROR_STOP=1 -f database/seed.sql
      & $psql $env:DATABASE_URL -v ON_ERROR_STOP=1 -f database/seed-orders.sql
      ```
@@ -149,7 +148,7 @@ Cần cài `pg` (dependency) và `@types/pg` (devDependency) trong `server/packa
 
 1. Vercel → **Add New → Project** → chọn repo. Vercel thấy 2 ứng dụng và đề xuất "Services". **Không dùng** đề xuất đó. Ở dòng **server**, bấm **Import single project**.
 2. **Root Directory**: `server`. **Application Preset**: chọn **NestJS**. Vercel có thể tự đoán là Vite (vì thấy `vitest.config.ts`) và hiện cảnh báo "Possible configuration mismatch", cứ bỏ qua.
-3. **Build and Output Settings**: để mặc định.
+3. **Build and Output Settings**: để mặc định. Build command nằm trong [`server/vercel.json`](../server/vercel.json): `npm run build && npm run migrate:vercel`, tức là build xong thì chạy migration lên Neon (xem mục 9).
 4. **Environment Variables**:
 
    | Key | Value |
@@ -200,6 +199,9 @@ Domain hiện tại của nhóm:
 | Triệu chứng | Nguyên nhân | Cách xử lý |
 | --- | --- | --- |
 | Build log: `nest: command not found` | Root Directory đang là thư mục gốc repo | Đặt Root Directory = `web` (project web) hoặc `server` (project API) |
+| Build log: `[migrate] Failed: ...` | Câu SQL trong migration mới bị lỗi trên Neon | Đọc lỗi trong log, sửa migration bằng một PR mới. Bản cũ vẫn chạy trong lúc đó. Migration đã lỗi được rollback trọn vẹn, chưa ghi vào bảng `"Migrations"` |
+| Build log production có `[migrate] Skipped: VERCEL_ENV is not set` | Biến hệ thống của Vercel không được truyền vào build | **Settings → Environment Variables**: bật **Automatically expose System Environment Variables**, rồi **Redeploy** |
+| Build log không có dòng `[migrate]` nào | **Settings → Build and Output Settings** đang ghi đè build command | Tắt ô Override của Build Command để Vercel dùng `server/vercel.json` |
 | `Branch "feat/44-postgres-vercel" not found in the connected Git repository` | Project đang nối với repo khác | **Settings → Git**: Disconnect, rồi Connect đúng repo có nhánh này |
 | `No deployments found for "feat/44-postgres-vercel"` | Nhánh chưa có deployment nào | **Deployments → `···` → Create Deployment** với tên nhánh, rồi lưu lại Branch Tracking |
 | Người khác mở link bị yêu cầu đăng nhập Vercel | Đang chia sẻ URL có hash | Chia sẻ domain production (mục 6) |
@@ -231,7 +233,11 @@ Cột `passwordHash` lưu **mã băm argon2**, dạng `$argon2id$v=19$m=65536,..
 
 - Push lên `feat/44-postgres-vercel` là **cả 2 project** tự build và deploy lại.
 - Code mới trên `main` viết cho SQL Server. Muốn đưa sang bản deploy thì chuyển từng thay đổi sang nhánh này, kiểm tra lại câu SQL và entity cho PostgreSQL, rồi chạy test với PostgreSQL trước khi push. **Không merge nhánh này vào `main`.**
-- Đổi cấu trúc bảng thì nhớ chạy SQL tương ứng trên Neon.
+- **Đổi cấu trúc bảng không cần làm tay trên Neon.** Thêm một file migration vào `server/src/database/migrations/` (xem mục "Thêm bảng hoặc cột mới" trong README) và commit chung PR. Khi merge, bước build của project API chạy các migration chưa chạy:
+  - Chỉ chạy khi `VERCEL_ENV=production`. Bản **preview** của pull request bỏ qua bước này (log: `[migrate] Skipped: Vercel preview deployment`), nên Neon không bị đổi trước khi PR được merge.
+  - Kiểm tra trong **Deployments → bản mới → Build Logs**: có dòng `[migrate] Ran <TênMigration>` hoặc `[migrate] Database is up to date`.
+  - Migration lỗi thì build lỗi và Vercel **giữ nguyên bản đang chạy**: code mới không bao giờ lên production khi thiếu bảng nó cần.
+  - Bảng `"Migrations"` trên Neon ghi lại file nào đã chạy. Đừng sửa hay xoá bảng này.
 
 ## 10. Giới hạn của gói miễn phí
 
