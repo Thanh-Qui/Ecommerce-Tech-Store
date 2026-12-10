@@ -21,7 +21,7 @@
     "db:reset": "npm run db:schema && npm run db:seed",
     "app:up": "docker compose --profile app up -d --build --wait",
     "app:down": "docker compose --profile app down",
-    "test": "npm --prefix server test",
+    "test": "npm --prefix server test && npm --prefix web test",
     "test:e2e": "npm --prefix server run test:e2e",
     "lint": "npm --prefix server run lint && npm --prefix web run lint",
     "build": "npm --prefix server run build && npm --prefix web run build"
