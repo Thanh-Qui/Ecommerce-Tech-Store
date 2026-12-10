@@ -5,7 +5,7 @@ import {
   PrimaryGeneratedColumn,
 } from 'typeorm';
 
-// Maps the existing Brands table (database/schema.sql).
+// Maps the existing Brands table (src/database/migrations).
 // DB_SYNCHRONIZE=false, so TypeORM never changes the table: these decorators
 // must describe it exactly (names, types, lengths, nullability).
 @Entity('Brands')

@@ -584,6 +584,7 @@ Phần này ghi lại các tính năng làm thêm sau khi xong lộ trình. Khô
 | #67 → PR #68 | Ảnh sản phẩm thật, chuyển tiếng Việt/tiếng Anh, banner đổi được, ảnh đại diện, chatbot |
 | #73, #74 | Icon lucide-react, thông báo sonner |
 | #4 (fork) | Sổ địa chỉ giao hàng: React Hook Form + Zod 4 + Radix UI |
+| #13 (fork) | Database migration tự chạy khi deploy (TypeORM migrations) |
 
 ### Cập nhật database khi pull code #67 về
 
@@ -1053,6 +1054,91 @@ const selectedChoice = addressChoice ?? (defaultAddress ? String(defaultAddress.
 
 Giá trị được **tính ra trong lúc render** thay vì "đợi dữ liệu về rồi `setState`". Không bị render thừa một lần, không bị nháy giao diện.
 
+### 9. Database migration tự chạy khi deploy
+
+**Vấn đề trước đây:** bảng được tạo bằng `database/schema.sql` (xoá sạch rồi tạo lại), nên không dùng được trên Neon. Mỗi tính năng có bảng mới phải kèm một file `add-*.sql`, và teammate phải **nhớ** dán file đó vào SQL Editor của Neon **trước** khi merge. Quên là web thật báo `relation "..." does not exist`.
+
+**Bây giờ:** mỗi thay đổi về database là một **file migration** nằm chung PR với code. Merge xong, bước build trên Vercel tự chạy nó lên Neon. Không ai phải làm tay.
+
+#### 9a. Migration là gì
+
+Bạn từ PHP sang thì đã quen rồi: đây chính là `php artisan make:migration` / `php artisan migrate` của Laravel. Flyway (Java, trong tài liệu kiến trúc serverless) cũng cùng ý tưởng.
+
+```
+server/src/database/migrations/
+  1796860800000-Baseline.ts      ← mọi bảng có trước khi chuyển sang migration
+  index.ts                       ← danh sách migration, theo thứ tự
+```
+
+- Tên file bắt đầu bằng **timestamp** (mili giây), nên luôn có thứ tự rõ ràng.
+- Database có bảng `"Migrations"` ghi lại file nào đã chạy:
+  ```sql
+  SELECT * FROM "Migrations";   -- 1 | 1796860800000 | Baseline1796860800000
+  ```
+- `npm run db:migrate` so danh sách file với bảng này và **chỉ chạy những file chưa có**. Chạy 10 lần cũng chỉ áp dụng mỗi file một lần.
+
+Một migration mới trông như sau (ví dụ thêm danh sách yêu thích):
+
+```ts
+export class AddWishlist1797000000000 implements MigrationInterface {
+  public async up(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`
+      CREATE TABLE "Wishlists" (
+        "userId"    UUID NOT NULL REFERENCES "Users"(id) ON DELETE CASCADE,
+        "productId" INT  NOT NULL REFERENCES "Products"(id) ON DELETE CASCADE,
+        CONSTRAINT "PK_Wishlists" PRIMARY KEY ("userId", "productId")
+      )`);
+  }
+
+  // The undo of up(). Our npm scripts only go forward; down() is for reverting by hand
+  public async down(queryRunner: QueryRunner): Promise<void> {
+    await queryRunner.query(`DROP TABLE "Wishlists"`);
+  }
+}
+```
+
+**Quy tắc vàng: không bao giờ sửa một migration đã merge.** Neon đã ghi là "đã chạy" nên sẽ không chạy lại bản sửa. Muốn đổi tiếp thì tạo file mới (`ALTER TABLE ...`).
+
+#### 9b. Baseline: đưa database đang chạy vào hệ thống migration
+
+Neon đã có đủ bảng (tạo tay từ `schema.sql`). Nếu migration đầu tiên là `CREATE TABLE "Users" (...)` thì trên Neon sẽ lỗi "relation already exists". Vì vậy baseline viết **`CREATE TABLE IF NOT EXISTS`** và **`CREATE INDEX IF NOT EXISTS`**:
+
+| Database | Baseline làm gì |
+|---|---|
+| Neon (đã có bảng) | Không tạo gì, không đổi dữ liệu, chỉ ghi `Baseline...` vào `"Migrations"` |
+| Máy mới, `db:reset` | Tạo đủ 11 bảng |
+
+Để chắc baseline giống hệt `schema.sql` cũ, ta so sánh `pg_dump --schema-only` của hai database: một tạo bằng `schema.sql`, một tạo bằng migration. Hai bản giống nhau từng dòng.
+
+`down()` của baseline cố tình **báo lỗi**: lùi baseline nghĩa là xoá mọi bảng và mọi dữ liệu. Muốn làm lại từ đầu ở local thì dùng `npm run db:reset`.
+
+#### 9c. Migration chạy ở đâu
+
+| Môi trường | Cách chạy |
+|---|---|
+| Local (`npm run dev`) | `npm run db:migrate` sau mỗi lần `git pull` |
+| Docker (`npm run app:up`) | `Dockerfile` chạy `node dist/database/migrate.js && exec node dist/main.js`: migrate xong mới start API |
+| Vercel | `server/vercel.json`: `"buildCommand": "npm run build && npm run migrate:vercel"` |
+
+Trên Vercel có một cái bẫy: **mỗi PR cũng được build** thành bản preview, và bản preview thường dùng chung `DATABASE_URL` với production. Nếu preview cũng chạy migration thì Neon bị đổi **ngay khi mở PR**, trước khi được review. Vì vậy [`migrate-decision.ts`](../server/src/database/migrate-decision.ts) chỉ cho chạy khi `VERCEL_ENV === 'production'`. Thiếu biến này thì **bỏ qua** (không đoán): bỏ qua thì vô hại, đoán sai thì làm hỏng production. Hàm này tách riêng, không đụng database, nên viết unit test được cho cả 4 trường hợp.
+
+Migration lỗi thì `migrate.js` thoát với mã 1, nên **build lỗi**, và Vercel **giữ nguyên bản đang chạy**. Code mới không bao giờ lên production khi thiếu bảng nó cần.
+
+#### 9d. Transaction: thứ PostgreSQL làm được mà MySQL không làm được
+
+```ts
+migrationsTransactionMode: 'each',   // data-source.ts
+```
+
+Mỗi migration chạy trong **một transaction riêng**. PostgreSQL rollback được cả `CREATE TABLE` / `ALTER TABLE` (gọi là *transactional DDL*). Một migration lỗi ở câu thứ 3 thì câu 1 và 2 cũng được huỷ, database quay về đúng như trước, và lần sau chạy lại từ đầu file đó.
+
+MySQL (quen thuộc bên PHP) thì **tự commit sau mỗi câu DDL**: migration lỗi giữa chừng để lại database "nửa nọ nửa kia", phải dọn tay.
+
+#### 9e. Vì sao không dùng `synchronize: true` hay `migration:generate`
+
+- `synchronize: true`: TypeORM tự sửa bảng cho khớp entity mỗi lần start. Đổi tên một cột là nó **xoá cột cũ, tạo cột mới**, mất dữ liệu. Không bao giờ dùng cho production.
+- `migration:generate`: TypeORM so entity với database rồi tự sinh SQL. Tiện, nhưng dự án này viết SQL tay có tên constraint rõ ràng (`PK_Users`, `CK_Orders_status`, partial index...), mà bản tự sinh không giữ được. Nên ta dùng `migration:create` (file rỗng) rồi tự viết SQL.
+
 ### Bài tập (tuỳ chọn)
 
 1. Thêm câu trả lời cho câu hỏi "giờ mở cửa" / "opening hours" vào chatbot. Viết test trong `chat.service.spec.ts` trước, chạy cho đỏ, rồi sửa `FAQ_WORDS` và `TEXTS` cho xanh.
@@ -1064,3 +1150,5 @@ Giá trị được **tính ra trong lúc render** thay vì "đợi dữ liệu 
 7. Sổ địa chỉ: mở dialog Thêm địa chỉ, bấm Lưu khi để trống. Bấm Tab qua các ô: lỗi có được đọc lên không (bật Narrator: Ctrl + Win + Enter)? Rồi gõ thêm vào một ô đang lỗi: lỗi biến mất ngay hay phải bấm Lưu lại? Vì sao (xem `mode` và `reValidateMode` của `useForm`)?
 8. Thêm vào `addressSchema` quy tắc "địa chỉ phải có ít nhất một dấu phẩy" bằng `.refine()`. Viết test trong `address.test.ts` trước cho đỏ, rồi sửa cho xanh. Server có cần sửa theo không?
 9. Thay `window.confirm` ở `AdminBannerListPage` bằng Radix AlertDialog, dựa theo `DeleteAddressButton` trong `AddressBook.tsx`.
+10. Migration: thêm cột `"note" VARCHAR(200) NULL` vào bảng `"Addresses"` (ví dụ "Giao giờ hành chính"). Tạo file bằng `migration:create`, quên thêm vào `index.ts` rồi chạy `npm --prefix server test`: test nào đỏ? Thêm vào cho xanh, chạy `npm run db:migrate` hai lần và đọc output lần thứ hai. Xem `SELECT * FROM "Migrations"`.
+11. Cố tình viết sai một câu SQL trong migration ở bài 10 (ví dụ `ALTER TABLE "Addresss"`), chạy `npm run db:migrate`. Sau khi lỗi, cột có bị thêm dở dang không? Bảng `"Migrations"` có dòng mới không? Vì sao (mục 9d)?

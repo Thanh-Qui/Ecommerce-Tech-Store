@@ -6,7 +6,7 @@ import {
   UpdateDateColumn,
 } from 'typeorm';
 
-// Maps to the Addresses table in database/schema.sql: the address book of a user
+// Maps to the Addresses table in the migrations (src/database/migrations): the address book of a user
 @Entity('Addresses')
 export class Address {
   @PrimaryGeneratedColumn()

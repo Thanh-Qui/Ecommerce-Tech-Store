@@ -34,7 +34,7 @@ cd tech-store
 copy .env.example .env      # macOS/Linux: cp .env.example .env
 npm run setup               # cài thư viện cho thư mục gốc, server và web
 npm run db:up               # bật PostgreSQL (Docker Desktop phải đang chạy), tự tạo database techstore
-npm run db:reset            # tạo bảng + nạp dữ liệu mẫu (điện thoại, laptop...)
+npm run db:reset            # tạo bảng (migration) + nạp dữ liệu mẫu (điện thoại, laptop...)
 npm run dev                 # chạy API + web cùng lúc
 ```
 
@@ -69,12 +69,12 @@ Chạy từ thư mục gốc:
 | `npm run setup` | Cài thư viện (chạy lại sau mỗi lần `git pull` có thay đổi `package.json`) |
 | `npm run dev` | Chạy API (cổng 3000) và web (cổng 5173), tự reload khi sửa code |
 | `npm run db:up` / `db:down` / `db:logs` | Bật / tắt / xem log PostgreSQL |
-| `npm run db:schema` | Xoá và tạo lại toàn bộ bảng theo [`database/schema.sql`](database/schema.sql). **Mất hết dữ liệu** |
+| `npm run db:migrate` | Chạy các migration chưa chạy (tạo bảng/cột mới). **Chạy sau mỗi lần `git pull`**, không xoá dữ liệu. Xem mục 5 |
+| `npm run db:drop` | Xoá toàn bộ bảng của database local theo [`database/drop-all.sql`](database/drop-all.sql). **Mất hết dữ liệu** |
 | `npm run db:seed` | Xoá dữ liệu sản phẩm/đơn hàng rồi nạp lại dữ liệu mẫu từ [`database/seed.sql`](database/seed.sql) |
-| `npm run db:reset` | Chạy `db:schema` rồi `db:seed`: database sạch, có sẵn dữ liệu mẫu |
+| `npm run db:reset` | Chạy `db:drop`, `db:migrate` rồi `db:seed`: database sạch, có sẵn dữ liệu mẫu |
 | `npm run db:seed-orders` | Thêm khoảng 150 đơn hàng mẫu cho trang báo cáo admin |
 | `npm run db:promote-admin` | Nâng một tài khoản lên admin (sửa email trong [`database/promote-admin.sql`](database/promote-admin.sql) trước) |
-| `npm run db:add-addresses` | Thêm bảng `Addresses` (sổ địa chỉ, issue #4) vào database đang có dữ liệu, không xoá gì |
 | `npm run app:up` / `app:down` | Chạy / tắt toàn bộ hệ thống bằng Docker |
 | `npm test` | Unit test của API (không cần database) |
 | `npm run test:e2e` | E2E test của API (cần PostgreSQL đang chạy) |
@@ -95,7 +95,7 @@ Chỉ có **một** file `.env` ở thư mục gốc, dùng chung cho Docker (Po
 | `DB_USERNAME` | `techstore` | Tài khoản PostgreSQL, cũng là tài khoản được tạo trong container |
 | `DB_PASSWORD` | `TechStore@123` | Mật khẩu của tài khoản trên |
 | `DB_NAME` | `techstore` | Tên database, được tạo tự động |
-| `DB_SYNCHRONIZE` | `false` | Giữ `false`: bảng do `database/schema.sql` tạo. Đặt `true` thì TypeORM tự sửa bảng theo entity, có thể xoá cột và mất dữ liệu |
+| `DB_SYNCHRONIZE` | `false` | Giữ `false`: bảng do migration tạo (mục 5). Đặt `true` thì TypeORM tự sửa bảng theo entity, có thể xoá cột và mất dữ liệu |
 
 `.env` không bao giờ được commit. Thêm biến mới thì cập nhật cả `.env.example`.
 
@@ -139,7 +139,20 @@ Các câu truy vấn trong [`docs/sql/`](docs/sql/) vẫn viết cho SQL Server,
 | `Users` | Khách hàng và quản trị | Chưa có, tạo khi đăng ký |
 | `Orders`, `OrderItems` | Đơn hàng và các sản phẩm trong đơn | Chưa có |
 
-Muốn chạy file SQL bằng tay thay vì dùng lệnh npm: mở `database/schema.sql` hoặc `database/seed.sql` trong VS Code (extension PostgreSQL) hoặc dán vào **SQL Editor** của Neon, rồi bấm **Run**.
+Muốn chạy file dữ liệu mẫu bằng tay thay vì dùng lệnh npm: mở `database/seed.sql` trong VS Code (extension PostgreSQL) hoặc dán vào **SQL Editor** của Neon, rồi bấm **Run**.
+
+### Thêm bảng hoặc cột mới (migration)
+
+Cấu trúc database được quản lý bằng **TypeORM migrations** trong [`server/src/database/migrations/`](server/src/database/migrations/). Mỗi file là một bước thay đổi, có số thứ tự theo thời gian. Bảng `"Migrations"` trong database ghi lại file nào đã chạy, nên mỗi file chỉ chạy **một lần** trên mỗi database.
+
+1. Tạo file: `npm --prefix server run migration:create -- src/database/migrations/AddWishlist`
+2. Viết SQL vào `up()` (và câu ngược lại vào `down()`), ví dụ `CREATE TABLE "Wishlists" (...)` hoặc `ALTER TABLE "Products" ADD COLUMN ...`
+3. Thêm class vào danh sách trong [`migrations/index.ts`](server/src/database/migrations/index.ts) (có unit test bắt lỗi nếu quên)
+4. `npm run db:migrate` để chạy ở local, rồi commit chung PR với code của tính năng
+
+**Không bao giờ sửa một migration đã merge.** Muốn đổi tiếp thì tạo file mới.
+
+Khi PR được merge, Vercel tự chạy migration lên Neon trong bước build (xem mục 9). Teammate chỉ cần chạy `npm run db:migrate` sau khi pull. Chạy bằng Docker (`npm run app:up`) thì container API tự chạy migration trước khi khởi động.
 
 ## 6. Cấu trúc thư mục
 
@@ -147,7 +160,7 @@ Muốn chạy file SQL bằng tay thay vì dùng lệnh npm: mở `database/sche
 tech-store/
   AI/tech-store-bai-hoc.md   # bài học từng phần
   docs/                      # tài liệu: giáo trình NestJS (PDF, viết cho SQL Server), câu SQL tiện dụng
-  database/                  # schema.sql (tạo bảng), seed.sql (dữ liệu mẫu), run-sql.sh
+  database/                  # seed.sql (dữ liệu mẫu), drop-all.sql, run-sql.sh (bảng: server/src/database/migrations)
   docker-compose.yml         # PostgreSQL; profile "app" thêm API + web
   .env.example               # mẫu cấu hình, copy thành .env
   package.json               # lệnh chung: setup, dev, db:up...
@@ -186,7 +199,7 @@ Chi tiết đầy đủ trong **[CONTRIBUTING.md](CONTRIBUTING.md)**. Git hook t
 | `port is already allocated` ở cổng 5432 | Máy đã có PostgreSQL khác chiếm cổng. Tắt nó, hoặc sửa `ports` thành `'5433:5432'` và đặt `DB_PORT=5433` |
 | API báo `Unable to connect to the database. Retrying...` | PostgreSQL chưa chạy: `npm run db:up` |
 | `password authentication failed for user` | `DB_USERNAME` / `DB_PASSWORD` khác lúc tạo container. Xem mục 4 |
-| `relation "Products" does not exist` | Chưa tạo bảng: `npm run db:reset` (hoặc chạy `schema.sql` + `seed.sql` trên Neon) |
+| `relation "..." does not exist` | Chưa chạy migration: `npm run db:migrate` (database trống thì `npm run db:reset`) |
 | Web báo `HTTP 500` hoặc `HTTP 502` | API chưa chạy hoặc đã lỗi. Xem log `[api]` trong terminal `npm run dev` |
 | `Cannot find module './x'` trong server | Import file nội bộ phải có đuôi `.js`: `'./app.service.js'` |
 | `Cannot read properties of null (reading 'edgesOut')` khi tạo project NestJS mới | npm quá cũ: `npm install -g npm@latest` |
@@ -206,9 +219,11 @@ Repo được deploy thành **2 project Vercel**, cộng một database **Neon**
 
 Ở cả 2 project: **Settings → Environments → Production** → đặt branch là `feat/44-postgres-vercel`.
 
-1. **Neon**: tạo project, region Singapore. Mở **SQL Editor**, chạy lần lượt `database/schema.sql`, `database/seed.sql`, và `database/seed-orders.sql` nếu muốn có đơn hàng mẫu. Hoặc chạy từ máy: `psql "<DATABASE_URL>" -v ON_ERROR_STOP=1 -f database/schema.sql` (đặt `PGCLIENTENCODING=UTF8` trên Windows).
-2. **Project API**: tạo, thêm biến môi trường, deploy. Mở `https://<api>.vercel.app/api/v1/health`: phải thấy `"database":"up"`. Dùng **domain production** (không có đoạn mã hash): URL có hash bị Deployment Protection chặn.
+1. **Neon**: tạo project, region Singapore. **Không cần tạo bảng bằng tay**: bước build của project API tự chạy migration (xem bên dưới).
+2. **Project API**: tạo, thêm biến môi trường, deploy. Sau lần deploy đầu, mở **SQL Editor** của Neon, chạy `database/seed.sql` (và `database/seed-orders.sql` nếu muốn có đơn hàng mẫu). Mở `https://<api>.vercel.app/api/v1/health`: phải thấy `"database":"up"`. Dùng **domain production** (không có đoạn mã hash): URL có hash bị Deployment Protection chặn.
 3. Thay domain mẫu trong `web/vercel.json` bằng domain production của API, push, rồi để project Web deploy lại.
 4. Nâng tài khoản admin: đăng ký trên web, sửa email trong `database/promote-admin.sql` rồi chạy file đó trong SQL Editor của Neon.
+
+**Migration tự động:** [`server/vercel.json`](server/vercel.json) đặt build command là `npm run build && npm run migrate:vercel`. Bước migrate **chỉ chạy khi `VERCEL_ENV=production`**: bản preview của pull request không đụng tới Neon. Migration lỗi thì build lỗi, Vercel giữ nguyên bản đang chạy. Build log có dòng `[migrate] Ran ...` hoặc `[migrate] Database is up to date`.
 
 Giới hạn: Vercel chỉ cho ghi vào `/tmp`, và mỗi request có thể chạy trên một instance khác, nên **ảnh upload** (avatar, banner, ảnh sản phẩm) không dùng được ổn định. Ảnh mẫu trong `web/public/images` không bị ảnh hưởng. Muốn upload chạy thật thì cần chuyển sang lưu ảnh trên Vercel Blob hoặc Cloudinary.

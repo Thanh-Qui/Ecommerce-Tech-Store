@@ -9,7 +9,7 @@ import { User } from './../src/users/user.entity.js';
 
 // Address book against the real PostgreSQL: the partial unique index, the cascade
 // and the ValidationPipe are only checked for real here, not in the unit tests.
-// Needs the Addresses table: npm run db:add-addresses (or db:reset).
+// Needs the Addresses table: npm run db:migrate (or db:reset).
 describe('Addresses (e2e)', () => {
   let app: INestApplication<App>;
   let dataSource: DataSource;
