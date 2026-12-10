@@ -74,6 +74,7 @@ Chạy từ thư mục gốc:
 | `npm run db:reset` | Chạy `db:schema` rồi `db:seed`: database sạch, có sẵn dữ liệu mẫu |
 | `npm run db:seed-orders` | Thêm khoảng 150 đơn hàng mẫu cho trang báo cáo admin |
 | `npm run db:promote-admin` | Nâng một tài khoản lên admin (sửa email trong [`database/promote-admin.sql`](database/promote-admin.sql) trước) |
+| `npm run db:add-addresses` | Thêm bảng `Addresses` (sổ địa chỉ, issue #4) vào database đang có dữ liệu, không xoá gì |
 | `npm run app:up` / `app:down` | Chạy / tắt toàn bộ hệ thống bằng Docker |
 | `npm test` | Unit test của API (không cần database) |
 | `npm run test:e2e` | E2E test của API (cần PostgreSQL đang chạy) |
