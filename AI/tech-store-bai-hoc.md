@@ -585,6 +585,7 @@ Phần này ghi lại các tính năng làm thêm sau khi xong lộ trình. Khô
 | #73, #74 | Icon lucide-react, thông báo sonner |
 | #4 (fork) | Sổ địa chỉ giao hàng: React Hook Form + Zod 4 + Radix UI |
 | #13 (fork) | Database migration tự chạy khi deploy (TypeORM migrations) |
+| #11 (fork) | Tự viết DatePicker cho banner: date-fns + Radix Popover + React Hook Form `Controller` |
 
 ### Cập nhật database khi pull code #67 về
 
@@ -1139,6 +1140,109 @@ MySQL (quen thuộc bên PHP) thì **tự commit sau mỗi câu DDL**: migration
 - `synchronize: true`: TypeORM tự sửa bảng cho khớp entity mỗi lần start. Đổi tên một cột là nó **xoá cột cũ, tạo cột mới**, mất dữ liệu. Không bao giờ dùng cho production.
 - `migration:generate`: TypeORM so entity với database rồi tự sinh SQL. Tiện, nhưng dự án này viết SQL tay có tên constraint rõ ràng (`PK_Users`, `CK_Orders_status`, partial index...), mà bản tự sinh không giữ được. Nên ta dùng `migration:create` (file rỗng) rồi tự viết SQL.
 
+### 10. Tự viết DatePicker: date-fns + Radix Popover + React Hook Form `Controller`
+
+Form banner trước đây dùng `<input type="datetime-local">`: mỗi trình duyệt vẽ một kiểu, không đổi được ngôn ngữ theo trang, khó style. Ta tự viết lịch tháng để học 3 thứ cùng lúc.
+
+| File | Vai trò |
+|---|---|
+| [`lib/calendar.ts`](../web/src/lib/calendar.ts) | Logic thuần (không React): dựng lưới tháng, phím bấm, so sánh ngày. Có test |
+| [`components/ui/DatePicker.tsx`](../web/src/components/ui/DatePicker.tsx) | Lịch trong Radix Popover |
+| [`components/ui/DateTimeField.tsx`](../web/src/components/ui/DateTimeField.tsx) | Ngày + ô giờ + nút xoá, thành **một** giá trị `Date \| null` |
+| [`lib/schemas/banner.ts`](../web/src/lib/schemas/banner.ts) | Zod schema của form banner, có `.refine` cho 2 ngày |
+| [`admin/AdminBannerFormPage.tsx`](../web/src/admin/AdminBannerFormPage.tsx) | Form viết lại bằng React Hook Form |
+| [`admin/banner-schedule.ts`](../web/src/admin/banner-schedule.ts) | "Bắt đầu sau 2 ngày" bằng `formatDistance` |
+
+#### 10a. date-fns: dựng lưới tháng
+
+Một tháng hiện thành **6 hàng × 7 ngày**, hàng nào cũng bắt đầu bằng thứ Hai:
+
+```ts
+const first = startOfWeek(startOfMonth(month), { weekStartsOn: 1 }) // thứ Hai đầu tiên trên lịch
+const days = eachDayOfInterval({ start: first, end: addDays(first, 6 * 7 - 1) }) // 42 ngày
+```
+
+- `startOfMonth(21/12)` → 1/12; `startOfWeek(1/12, { weekStartsOn: 1 })` → thứ Hai 30/11. Ngày của tháng trước/sau được tô mờ (`isSameMonth`).
+- Luôn 6 hàng, kể cả tháng chỉ cần 4 hàng (tháng 2/2027 bắt đầu đúng thứ Hai, 28 ngày): lịch không nhảy chiều cao khi đổi tháng.
+- Mọi hàm date-fns **trả về `Date` mới**, không sửa `Date` cũ (khác `date.setDate()` của JavaScript). Nhờ vậy dùng thẳng làm state của React được.
+- Tên tháng, tên thứ theo ngôn ngữ: `format(day, 'PPPP', { locale: vi })` → "Thứ Hai, ngày 21 tháng 12 năm 2026"; với `enUS` → "Monday, December 21st, 2026". Đổi ngôn ngữ trang là lịch đổi theo.
+
+Logic này nằm trong file `.ts` thuần, nên test được mà không cần trình duyệt ([`calendar.test.ts`](../web/src/lib/calendar.test.ts)): tháng 2/2027, tháng bắt đầu vào Chủ nhật, tháng trải 6 tuần, phím bấm qua năm mới.
+
+#### 10b. Bàn phím: "roving tabindex"
+
+Lưới có 42 nút. Nếu nút nào cũng `tabIndex=0` thì người dùng phải bấm Tab 42 lần. Cách chuẩn (WAI-ARIA): **chỉ một nút có `tabIndex=0`** (ngày đang focus), còn lại `-1`. Tab vào lưới là vào đúng ngày đó, rồi phím mũi tên di chuyển:
+
+```ts
+function handleKeyDown(event) {
+  const next = dayAfterKey(focusedDay, event.key, event.shiftKey) // ←→ ±1 ngày, ↑↓ ±1 tuần, PageUp/Down ±1 tháng
+  if (!next) return               // Enter / Space: để nút tự xử lý click
+  event.preventDefault()          // mũi tên không cuộn trang
+  moveFocus.current = true        // sau khi render: focus vào nút của `next`
+  setFocusedDay(next)             // sang tháng khác thì lịch tự đổi tháng
+}
+```
+
+- Ngày trước `minDate` dùng `aria-disabled` chứ **không** dùng `disabled`: nút `disabled` không nhận focus được, phím mũi tên sẽ "rơi" mất.
+- `aria-label` của mỗi ô là ngày đầy đủ, `aria-current="date"` cho hôm nay, `aria-selected` cho ngày đã chọn, `aria-live` trên tên tháng để trình đọc màn hình báo khi đổi tháng.
+
+#### 10c. Radix Popover
+
+Giống Dialog ở bài 8 (Trigger, Portal, Content), nhưng là khung nổi cạnh nút, không che cả trang. Radix lo: click ra ngoài để đóng, Esc để đóng, đóng xong focus quay về nút.
+
+Một chỗ phải can thiệp: mở ra thì Radix focus phần tử **đầu tiên** (nút "tháng trước"). Ta muốn focus vào ngày đang chọn:
+
+```tsx
+<Popover.Content onOpenAutoFocus={(event) => { event.preventDefault(); focusCurrentDay() }}>
+```
+
+#### 10d. React Hook Form: `Controller` cho component không phải input
+
+`register()` hoạt động nhờ `ref` + `event.target.value` của input thật. `DateTimeField` không có hai thứ đó: nó nhận `value: Date | null` và gọi `onChange(date)`. `Controller` làm cầu nối:
+
+```tsx
+<Controller control={control} name="startsAt"
+  rules={{ deps: ['endsAt'] }}   // đổi ngày bắt đầu thì kiểm tra lại cả ngày kết thúc
+  render={({ field, fieldState }) => (
+    <DateTimeField value={field.value} onChange={field.onChange} invalid={fieldState.invalid} />
+  )} />
+```
+
+Những API khác của RHF trong form này:
+
+| API | Dùng ở đâu |
+|---|---|
+| `register('sortOrder', { valueAsNumber: true })` | Ô số trả về `number` thay vì chuỗi `"3"` |
+| `setValue('imageUrl', url, { shouldValidate: true })` | Upload ảnh xong thì điền URL bằng code, và xoá luôn lỗi "chưa có ảnh" |
+| `useWatch({ control, name: [...] })` | Phần xem trước. Đặt trong component con `BannerPreview` nên gõ phím chỉ render lại phần xem trước, không render lại cả form như `watch()` |
+
+#### 10e. Zod 4: luật cho hai field cùng lúc
+
+```ts
+z.object({ ..., startsAt: z.date().nullable(), endsAt: z.date().nullable() })
+  .refine((b) => !b.startsAt || !b.endsAt || b.endsAt > b.startsAt, {
+    path: ['endsAt'],   // lỗi hiện dưới ô kết thúc
+    error: tk('Ngày kết thúc phải sau ngày bắt đầu'),
+    when: ({ value }) => /* cả 2 ngày đều hợp lệ */,
+  })
+```
+
+Hai điểm Zod 4 dễ vấp (có test cho cả hai trong [`banner.test.ts`](../web/src/lib/schemas/banner.test.ts)):
+
+- **`refine` trên object mặc định bị bỏ qua khi có field khác sai _kiểu_.** Zod 4 chia lỗi làm hai loại: lỗi "sai kiểu" (`invalid_type`, ví dụ ô Thứ tự để trống cho ra `NaN` chứ không phải số) **chặn** các `refine` phía sau; lỗi "sai giá trị" (`too_small`, ví dụ tiêu đề rỗng) thì **không** chặn. Không có `when`, xoá trống ô Thứ tự là lỗi ngày biến mất, sửa ô Thứ tự xong mới hiện ra. Option `when` cho nó chạy ngay khi chính 2 ngày hợp lệ.
+- **Zod 4 chạy tiếp các check sau khi một check đã sai.** `imageUrl` rỗng bị báo cả `min(1)` lẫn `regex`. `abort: true` trên `min(1)` dừng ngay ở lỗi đầu tiên, rõ ràng hơn.
+
+Server vẫn kiểm tra lại (`BannersService.checkDates`), kể cả khi `PATCH` chỉ gửi **một** ngày: ngày đó được so với ngày còn lại **đã lưu** trong database (có e2e test). Nguyên tắc: kiểm tra ở web để người dùng thấy lỗi ngay, kiểm tra ở server vì không được tin web.
+
+#### 10f. "Bắt đầu sau 2 ngày" với `formatDistance`
+
+```ts
+formatDistance(new Date(banner.startsAt), now, { locale: vi })   // "2 ngày" / "2 days"
+t('Bắt đầu sau {{time}}', { time })                               // "Bắt đầu sau 2 ngày" / "Starts in 2 days"
+```
+
+`formatDistanceToNow(date)` chính là `formatDistance(date, Date.now())`. Ta truyền `now` làm tham số để test "đóng băng" được thời gian; nếu không, test chạy hôm nay đúng, mai lại sai.
+
 ### Bài tập (tuỳ chọn)
 
 1. Thêm câu trả lời cho câu hỏi "giờ mở cửa" / "opening hours" vào chatbot. Viết test trong `chat.service.spec.ts` trước, chạy cho đỏ, rồi sửa `FAQ_WORDS` và `TEXTS` cho xanh.
@@ -1152,3 +1256,6 @@ MySQL (quen thuộc bên PHP) thì **tự commit sau mỗi câu DDL**: migration
 9. Thay `window.confirm` ở `AdminBannerListPage` bằng Radix AlertDialog, dựa theo `DeleteAddressButton` trong `AddressBook.tsx`.
 10. Migration: thêm cột `"note" VARCHAR(200) NULL` vào bảng `"Addresses"` (ví dụ "Giao giờ hành chính"). Tạo file bằng `migration:create`, quên thêm vào `index.ts` rồi chạy `npm --prefix server test`: test nào đỏ? Thêm vào cho xanh, chạy `npm run db:migrate` hai lần và đọc output lần thứ hai. Xem `SELECT * FROM "Migrations"`.
 11. Cố tình viết sai một câu SQL trong migration ở bài 10 (ví dụ `ALTER TABLE "Addresss"`), chạy `npm run db:migrate`. Sau khi lỗi, cột có bị thêm dở dang không? Bảng `"Migrations"` có dòng mới không? Vì sao (mục 9d)?
+12. DatePicker: rút gọn lưới cho vừa đủ số tuần (4–6 hàng) bằng `endOfWeek(endOfMonth(month))` thay vì luôn 42 ngày. Sửa test trong `calendar.test.ts` trước. Mở lịch và đổi qua lại giữa tháng 2/2027 và tháng 3/2027: thấy khó chịu chỗ nào? Vì sao ta chọn 6 hàng cố định?
+13. Thêm `maxDate` cho DatePicker (ví dụ không cho chọn quá 1 năm sau). Nhớ khoá cả nút "tháng sau" như cách `minDate` khoá nút "tháng trước".
+14. Bỏ `when` trong `bannerSchema`, chạy `npm --prefix web test`: test nào đỏ? Mở form banner, xoá trống ô Thứ tự và chọn ngày kết thúc trước ngày bắt đầu, bấm Lưu. Rồi thử lại với tiêu đề trống (ô Thứ tự giữ nguyên). Vì sao hai trường hợp khác nhau (mục 10e)?
